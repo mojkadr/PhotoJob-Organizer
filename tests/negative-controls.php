@@ -13,6 +13,13 @@ $cases = array(
 	array( 'includes/class-fz-migracja.php', "'pjo_print_start_number', 'pjo_print_batch_seq' );", "'pjo_print_start_number' );", 'Migracja: licznik numerów wydruków nie przechodzi (numeracja paczek od nowa)' ),
 	array( 'includes/class-pjo-activator.php', "            || false !== stripos( \$name, 'PhotoJob' );", "            || false;", 'Aktywacja: stary PhotoJob o zmienionej domenie zostaje włączony obok FotoZleceń' ),
 	array( 'includes/class-pjo-activator.php', "return in_array( \$domain, array( 'fotozlecenia', 'photojob-organizer' ), true )", "return true", 'Aktywacja: wyłącza wszystkie wtyczki, także FotoPanel i Photo Access' ),
+	array( 'includes/class-fz-galerie.php', "            if ( 'cyfrowa' === \$linia['rodzaj'] ) {", "            if ( false ) {", 'Galerie: wersja cyfrowa drukowana jak odbitka' ),
+	array( 'includes/class-fz-galerie.php', "if ( preg_match( '/(\\d+)\\s*[x×]\\s*(\\d+)/u', \$nazwa, \$m ) ) {", "if ( preg_match( '/(\\d+)\\s*x\\s*(\\d+)/u', \$nazwa, \$m ) ) {", 'Galerie: „15×23” (znak mnożenia z cennika) nie trafia do folderu 15x23 obok zamówień WooCommerce' ),
+	array( 'includes/class-fz-galerie.php', "'source_dir'      => rtrim( rtrim( (string) \$zam['folder'], '/' ) . '/' . dirname( \$plik ), '/.' ),", "'source_dir'      => (string) \$zam['folder'],", 'Galerie: kopia szuka zdjęcia w folderze sesji zamiast w podfolderze dziecka' ),
+	array( 'includes/class-fz-galerie.php', "        if ( ! \$nonce_ok ) {\n            return 'Formularz wygasł — odśwież stronę i potwierdź jeszcze raz.';\n        }\n", '', 'Galerie: potwierdzenie wpłaty bez ważnego formularza (nonce)' ),
+	array( 'includes/class-fz-galerie-druk.php', "            if ( true === \$client->exists( \$cel ) ) {", "            if ( false ) {", 'Galerie: powtórka paczki kopiuje pliki drugi raz' ),
+	array( 'includes/class-fz-galerie.php', "\$wzor = '/(?:zam[oó]wieni\\w*|nr|numer)\\.?\\s*[:#]?\\s*' . preg_quote(", "\$wzor = '/(?<!\\d)' . preg_quote(", 'Galerie: goły numer kasy (11) łapie się na numer rachunku albo datę w wyciągu' ),
+	array( 'includes/class-pjo-print-batch.php', "            if ( preg_match( '/^G?[1-9]\\d*\$/', \$id ) ) {", "            if ( ctype_digit( \$id ) && \$id !== '0' ) {", 'Paczka: zamówienia z galerii (G12) gubione w rekordzie paczki' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

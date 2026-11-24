@@ -1,5 +1,33 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.1.0] — 2026-11-24 — Zamówienia z galerii FotoWyboru (plan FotoPanelu, etap 4 / U6)
+
+### Added
+- **FotoZlecenia → „Zamówienia z galerii”**: zamówienia rodziców z galerii FotoWyboru (FotoPanel) — wyłącznie przez
+  kontrakt FotoWyboru `API_ZLECENIA` 1, bez jego tabel. Filtr stanu, zawartość zamówienia, numer paczki.
+- **Wpłaty:** wgrany wyciąg (PDF/CSV, ten sam parser co raport księgowy; walidacja wydzielona do
+  `FotoZlecenia_Bank_Statement::parse_upload()`) pokazuje „Wpłata z wyciągu: data” przy zamówieniach czekających.
+  Numer liczy się tylko w kontekście „Zamówienie nr N” / „nr N” — numery kasy przy galeriach bywają małe (FC: 11, 24)
+  i goła liczba łapała numer rachunku albo datę (złapane w E2E na stagingu). Bez numeru: dziecko + kwota (matcher raportu).
+  **„Potwierdź wpłatę”** osobno przy każdym zamówieniu (nonce + uprawnienie + zamówienie czeka; masowego nie ma) →
+  FotoWybór oznacza opłacone w kasie, dziennik ze źródłem „fotozlecenia”.
+- **Paczka druku z zamówień z galerii:** te same foldery i nazwy plików co zamówienia WooCommerce
+  (`{Wydruk}/{Nr}/{Typ}/{Rozmiar}/{rozmiar}-{ilość}x_{nrZam}_{nazwa}`; „Odbitka 15×23” → `Wydruk odbitki/15x23`,
+  „Karta Folio BOX — biała ramka” → `Karta Folio BOX/biała ramka`), numer wydruku z tego samego licznika, nowy folder
+  albo dopisanie do istniejącego. Kopia połączeniem FotoPanelu z NAS-em (zdjęcia galerii leżą na tym NAS-ie — bez
+  drugiego hasła). Wersja cyfrowa pominięta (wydaje FotoDostęp), dodatki bez zdjęć na liście do dołożenia, zdjęcie
+  usunięte z galerii = wiersz z błędem. Powtórka nie dubluje plików.
+- Rekord paczki trzyma zamówienia WooCommerce (liczby) i z galerii (`G<id>`) obok siebie — wcześniej dopisanie
+  gubiło wszystko, co nie było liczbą.
+
+### Pomiar
+- `tests/run.php` 42 OK (charakterystyka nazewnictwa paczki z WooCommerce bez zmian), kontrole negatywne 15/15.
+- Staging `foto.` (`tests/staging/galerie-staging.php` + `tests/e2e/galerie.e2e.js`), Edge i Firefox po 11/11:
+  podrobiony formularz odrzucony (kontrola negatywna), wyciąg CSV → 1 dopasowanie mimo innych zamówień z małymi
+  numerami, potwierdzenie → opłacone w FotoWyborze, Woo „Zrealizowane”, dziennik „fotozlecenia”; paczka na NAS-ie
+  3 pliki pod poprawnymi nazwami (odczyt `list_directory`), powtórka 3 × „już było”, telefon 390 px; sprzątanie
+  z NAS-a i bazy potwierdzone.
+
 ## [2.0.0] — 2026-11-24 — PhotoJob Organizer → FotoZlecenia, zgodność z HPOS
 
 Ta sama wtyczka (kod 1.9.0) pod nową nazwą, w rodzinie FotoPanelu.

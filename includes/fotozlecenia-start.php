@@ -108,11 +108,16 @@ class FotoZlecenia_Plugin {
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-accounting-table-generator.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-excel-exporter.php';
 
+        // Zamówienia z galerii FotoWyboru (2.1.0) — kontrakt FotoWyboru, kopia połączeniem FotoPanelu z NAS-em.
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie-druk.php';
+
         if ( is_admin() ) {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-admin-menu.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-accounting-report-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-pjo-settings.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-pjo-orders-dashboard.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-galerie-page.php';
         }
     }
 
@@ -189,6 +194,7 @@ class FotoZlecenia_Plugin {
             FotoZlecenia_Accounting_Report_Page::get_instance();
             FotoZlecenia_Settings::get_instance();
             FotoZlecenia_Orders_Dashboard::get_instance();
+            FotoZlecenia_Galerie_Page::get_instance();
         }
     }
 

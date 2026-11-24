@@ -7,6 +7,11 @@ Aktywacja sama wyłącza PhotoJoba i kopiuje jego dane (ustawienia, licznik nume
 pracowników) — stan na ekranie FotoZlecenia → Przegląd. Stare dane zostają, folder `photojob-organizer` można potem
 usunąć. Włączony obok stary PhotoJob = FotoZlecenia czekają z komunikatem.
 
+**Zamówienia z galerii (2.1.0):** z FotoPanelem i FotoWyborem pojawia się ekran FotoZlecenia → „Zamówienia z galerii”:
+wyciąg z banku podpowiada wpłaty, „Potwierdź wpłatę” per zamówienie, zaznaczone opłacone → folder druku (te same
+foldery i nazwy plików co zamówienia ze sklepu; kopia połączeniem FotoPanelu z NAS-em). Kontrakt: README FotoPanelu,
+sekcja „Kontrakt FotoWybór → FotoZlecenia”.
+
 Wtyczka WordPress do organizacji zamówień fotograficznych, kompletacji zdjęć w struktury per zamówienie i generowania raportów księgowych. Zaprojektowana dla studia fotograficznego sprzedającego odbitki przez WooCommerce.
 
 ## Roadmapa modułów
@@ -155,6 +160,15 @@ Staging `foto.margol.xce.pl` (pliki z `tests/staging/` do katalogu domowego, `wp
     wp eval-file ~/perf-legacy.php kopiuj | porownaj | sprzataj   # gałąź SQL dla klasycznych tabel = gałąź HPOS
     bash ~/perf-http.sh                   # pełne żądania stron (ciasteczka z tmp-admin.sh FotoPanelu)
     NODE_PATH=D:\CLAUDE\node-tools\node_modules node tests/e2e/zamowienia.e2e.js <ciasteczka> <zrzuty> [edge|firefox] [liczba-w-miesiącu]
+    bash ~/migracja-e2e.sh                # PhotoJob → FotoZlecenia (z migracja-staging.php i ~/fz.zip): zasiew, aktywacja, strażniki
+    NODE_PATH=… node tests/e2e/fotozlecenia-panel.e2e.js <ciasteczka> <zrzuty> [edge|firefox]   # nazwa, menu, brak ostrzeżenia HPOS
+    wp eval-file ~/galerie-staging.php prepare | stan | cleanup   # zamówienie z galerii (Woo, przelew) + paczka na NAS-ie
+    NODE_PATH=… node tests/e2e/galerie.e2e.js <ciasteczka> <zrzuty> <ZAMOWIENIE> [edge|firefox]  # po każdym przebiegu nowe prepare
+
+Strona z prawdziwymi danymi (np. `sesje.mojkadr.eu`) — tylko odczyt, blokada zapisu od startu WordPressa:
+
+    wp --require=~/perf-tylko-odczyt.php eval-file ~/perf-produkcja.php <katalog z nowymi plikami>   # obecna vs nowa, md5
+    wp --exec='define("SAVEQUERIES", true);' eval-file ~/perf-zapytania.php                         # skąd zapytania
 
 ## Rozszerzanie funkcjonalności
 

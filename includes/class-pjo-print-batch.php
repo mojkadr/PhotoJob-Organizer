@@ -172,7 +172,7 @@ class FotoZlecenia_Print_Batch {
         global $wpdb;
         $table = $wpdb->prefix . 'fotozlecenia_print_batches';
         $row = self::get_by_number( $number );
-        $new_ids = array_map( 'absint', (array) $order_ids );
+        $new_ids = self::order_tokens( (array) $order_ids );
         if ( ! $row ) {
             return (bool) self::save( array(
                 'number'     => $number,
@@ -182,7 +182,7 @@ class FotoZlecenia_Print_Batch {
                 'status'     => 'built',
             ) );
         }
-        $existing_ids = array_filter( array_map( 'absint', explode( ',', (string) $row['order_ids'] ) ) );
+        $existing_ids = self::order_tokens( explode( ',', (string) $row['order_ids'] ) );
         $merged = array_values( array_unique( array_merge( $existing_ids, $new_ids ) ) );
         return false !== $wpdb->update(
             $table,
@@ -192,5 +192,22 @@ class FotoZlecenia_Print_Batch {
             ),
             array( 'number' => $number )
         );
+    }
+
+    /**
+     * Numery zamówień w rekordzie paczki: liczba = zamówienie WooCommerce, `G<liczba>` = zamówienie z galerii (2.0.0).
+     * Reszta wypada (czysta logika).
+     *
+     * @return string[]
+     */
+    public static function order_tokens( array $ids ) {
+        $out = array();
+        foreach ( $ids as $id ) {
+            $id = strtoupper( trim( (string) $id ) );
+            if ( preg_match( '/^G?[1-9]\d*$/', $id ) ) {
+                $out[] = $id;
+            }
+        }
+        return $out;
     }
 }

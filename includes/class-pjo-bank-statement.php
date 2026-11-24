@@ -52,6 +52,36 @@ class FotoZlecenia_Bank_Statement {
     }
 
     /**
+     * Wyciąg z formularza (pole pliku z $_FILES): walidacja wgrania, typu (rozszerzenie + MIME) i parsowanie.
+     * Wspólne dla raportu księgowego i „Zamówień z galerii”. Plik nie jest nigdzie zapisywany.
+     *
+     * @param mixed $file wpis z $_FILES albo null
+     * @return array|null|WP_Error transakcje, null gdy nie wybrano pliku, WP_Error gdy plik jest błędny
+     */
+    public static function parse_upload( $file ) {
+        if ( ! is_array( $file ) || ! isset( $file['error'] ) || $file['error'] === UPLOAD_ERR_NO_FILE ) {
+            return null;
+        }
+        if ( $file['error'] !== UPLOAD_ERR_OK ) {
+            return new WP_Error( 'fotozlecenia_upload_error', __( 'Błąd podczas wgrywania pliku.', 'fotozlecenia' ) );
+        }
+        if ( empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
+            return new WP_Error( 'fotozlecenia_upload_invalid', __( 'Nieprawidłowy plik.', 'fotozlecenia' ) );
+        }
+        // Walidacja typu po rozszerzeniu + rzeczywistym MIME (wp_check_filetype_and_ext).
+        $check = wp_check_filetype_and_ext( $file['tmp_name'], (string) $file['name'], array(
+            'pdf' => 'application/pdf',
+            'csv' => 'text/csv',
+            'txt' => 'text/plain',
+        ) );
+        $ext = $check['ext'] ? $check['ext'] : strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+        if ( ! in_array( $ext, array( 'pdf', 'csv', 'txt' ), true ) ) {
+            return new WP_Error( 'fotozlecenia_upload_type', __( 'Dozwolone formaty wyciągu: PDF lub CSV.', 'fotozlecenia' ) );
+        }
+        return self::parse_file( $file['tmp_name'], $ext );
+    }
+
+    /**
      * Zbuduj mapę numer zamówienia => data wpłaty (Y-m-d).
      *
      * Przebieg 1: dla każdego numeru zamówienia z raportu szuka jego

@@ -168,32 +168,7 @@ class FotoZlecenia_Accounting_Report_Page {
      */
     private function maybe_parse_bank_statement() {
         // Brak pola albo brak wybranego pliku → pomijamy (kolumna nie powstanie).
-        if ( ! isset( $_FILES['bank_statement'] ) || ! is_array( $_FILES['bank_statement'] ) ) {
-            return null;
-        }
-        $file = $_FILES['bank_statement'];
-        if ( ! isset( $file['error'] ) || $file['error'] === UPLOAD_ERR_NO_FILE ) {
-            return null;
-        }
-        if ( $file['error'] !== UPLOAD_ERR_OK ) {
-            return new WP_Error( 'fotozlecenia_upload_error', __( 'Błąd podczas wgrywania pliku.', 'fotozlecenia' ) );
-        }
-        if ( empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
-            return new WP_Error( 'fotozlecenia_upload_invalid', __( 'Nieprawidłowy plik.', 'fotozlecenia' ) );
-        }
-
-        // Walidacja typu po rozszerzeniu + rzeczywistym MIME (wp_check_filetype_and_ext).
-        $check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], array(
-            'pdf' => 'application/pdf',
-            'csv' => 'text/csv',
-            'txt' => 'text/plain',
-        ) );
-        $ext = $check['ext'] ? $check['ext'] : strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
-        if ( ! in_array( $ext, array( 'pdf', 'csv', 'txt' ), true ) ) {
-            return new WP_Error( 'fotozlecenia_upload_type', __( 'Dozwolone formaty wyciągu: PDF lub CSV.', 'fotozlecenia' ) );
-        }
-
-        return FotoZlecenia_Bank_Statement::parse_file( $file['tmp_name'], $ext );
+        return FotoZlecenia_Bank_Statement::parse_upload( $_FILES['bank_statement'] ?? null );
     }
 
     /**
