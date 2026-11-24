@@ -1,5 +1,41 @@
 # CHANGELOG — PhotoJob Organizer
 
+## [1.9.0] — 2026-11-24 — Szybciej: lista zamówień, duble, raport, rozwinięcie wiersza
+
+Te same ekrany co w 1.8.2, bajt w bajt (sumy kontrolne wyników przed i po zmianie równe), mniej pracy bazy i PHP.
+Pomiar na stagingu `foto.margol.xce.pl` (WooCommerce 11.3 z HPOS, 1500 zamówień z 24 miesięcy, 208 otwartych),
+mediana z 5 przebiegów, pusta pamięć podręczna obiektów jak na początku żądania:
+
+| Ekran | 1.8.2 | 1.9.0 |
+|---|---|---|
+| Lista zamówień, duble liczone od zera | 186 ms, 42 zapytania | 38 ms, 28 zapytań |
+| Lista, 200 na stronę | 178 ms | 132 ms |
+| Wykrywanie dubli | 136 ms, 23 zapytania | 2 ms, 5 zapytań |
+| Raport księgowy, 12 miesięcy | 535 ms, 2179 zapytań | 400 ms, 20 zapytań |
+| Rozwinięcie wiersza (6 pozycji) | 10 ms, 47 zapytań | 6 ms, 31 zapytań |
+
+Pełne żądanie strony „Zamówienia” przez przeglądarkę na tym hostingu: 0,6–0,8 s przed i po — tyle samo trwa pusty
+kokpit WordPressa, więc zysk ginie w rozrzucie hostingu przy tej skali; rośnie z liczbą otwartych zamówień i historii.
+
+### Changed
+- **Duble (grupy pakowania)**: dane kontaktowe otwartych zamówień jednym zapytaniem SQL (HPOS albo klasyczne
+  wpisy — obie gałęzie porównane na tych samych 208 zamówieniach: te same wiersze, kolejność i klastry) zamiast
+  wczytywania każdego zamówienia jako pełnego obiektu. Logika klastrów wydzielona do `build_clusters()` (testy).
+- **Lista zamówień**: strona i liczba wszystkich wyników z jednego `wc_get_orders( paginate )` — wcześniej drugie
+  zapytanie pobierało identyfikatory wszystkich pasujących zamówień tylko po to, żeby je policzyć.
+- **Raport księgowy**: zamówienia czytane hurtem (`return => objects`) zamiast `wc_get_order()` na każde (N+1).
+- **Rozwinięcie wiersza**: produkty, kategorie i miniatury pozycji do pamięci podręcznej kilkoma zapytaniami;
+  kategorie z `get_the_terms()` (ta sama kolejność po nazwie).
+
+### Fixed
+- **Kategoria produktu w rozwiniętym wierszu znów widoczna** — serwer wysyłał `categories`, a skrypt czytał
+  nieistniejące `it.cats` (błąd od 1.4.0).
+
+### Added
+- `tests/`: `run.php` (logika bez WordPressa), `negative-controls.php` (każda kontrola wywraca test),
+  `staging/perf-*.php` (dane do pomiaru, pomiar z sumami kontrolnymi, porównanie gałęzi SQL, czas żądań HTTP),
+  `e2e/zamowienia.e2e.js` (Edge i Firefox). `.gitignore` przestał wycinać `tests/`.
+
 ## [1.8.2] — 2026-08-18 — Data wpłaty: fallback po kliencie i kwocie
 
 ### Added

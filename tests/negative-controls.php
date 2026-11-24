@@ -1,0 +1,33 @@
+<?php
+// Kontrole negatywne: podmień DOKŁADNY fragment kodu (musi wystąpić 1×), odpal testy, przywróć plik.
+// Każdy przypadek odtwarza realną wadę — test MUSI paść. Brak liczników = kontrola nieważna, nigdy „nie pada”.
+// Uruchomienie z katalogu repo:  php tests/negative-controls.php "<php>"
+$repo  = getcwd();
+$php   = $argv[1] ?? 'php';
+$cases = array(
+	array( 'includes/class-pjo-duplicates.php', "\$email = strtolower( trim( (string) \$r['email'] ) );", "\$email = (string) \$r['email'];", 'Duble: „Anna@Example.com” i „anna@example.com” to różni klienci' ),
+	array( 'includes/class-pjo-duplicates.php', "            if ( \$name === '' ) {\n                \$name = self::normalize_name( \$r['company'] );\n            }\n", '', 'Duble: zamówienia firmy bez imienia i nazwiska nie łączą się' ),
+	array( 'includes/class-pjo-duplicates.php', "        \$name = preg_replace( '/\\s+/u', ' ', \$name );\n", '', 'Duble: „Anna  Nowak” (podwójna spacja z formularza) i „Anna Nowak” to różne osoby' ),
+);
+$dead = 0;
+foreach ( $cases as [ $rel, $from, $to, $label ] ) {
+	$file = "$repo/$rel";
+	$orig = (string) file_get_contents( $file );
+	$n    = substr_count( $orig, $from );
+	if ( 1 !== $n ) {
+		++$dead;
+		echo "!! $label: fragment wystąpił {$n}× (oczekiwano 1) — kontrola NIEWAŻNA\n";
+		continue;
+	}
+	file_put_contents( $file, str_replace( $from, $to, $orig ) );
+	$out = (string) shell_exec( "$php tests/run.php 2>&1" );
+	file_put_contents( $file, $orig );
+	if ( ! preg_match( '/(\d+) OK, (\d+) FAIL/', $out, $m ) ) {
+		++$dead;
+		echo "!! KONTROLA NIEWAŻNA (testy nie ruszyły) — $label: " . substr( trim( $out ), 0, 160 ) . "\n";
+		continue;
+	}
+	echo ( $m[2] > 0 ? 'OK  test pada' : '!! TEST NIE PADA' ) . " — $label ({$m[1]} OK, {$m[2]} FAIL)\n";
+	$dead += $m[2] > 0 ? 0 : 1;
+}
+exit( $dead > 0 ? 1 : 0 );

@@ -494,7 +494,9 @@ class PhotoJob_Orders_Dashboard {
             wp_send_json_error();
         }
         $items = array();
-        foreach ( $order->get_items() as $item_id => $item ) {
+        $order_items = $order->get_items();
+        $this->prime_line_item_caches( $order_items );
+        foreach ( $order_items as $item_id => $item ) {
             $product = $item->get_product();
             $product_name = $item->get_name();
             $qty = $item->get_quantity();
@@ -511,8 +513,10 @@ class PhotoJob_Orders_Dashboard {
                         $thumb_large = wp_get_attachment_image_url( $thumb_id, 'full' );
                     }
                 }
-                $cats = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
-                $categories_path = implode( ' › ', $cats );
+                // get_the_terms czyta kategorie z pamięci podręcznej (prime_line_item_caches); wp_get_post_terms pytał
+                // bazę osobno dla każdej pozycji. Kolejność ta sama — po nazwie.
+                $terms = get_the_terms( $product->get_id(), 'product_cat' );
+                $categories_path = is_array( $terms ) ? implode( ' › ', wp_list_pluck( $terms, 'name' ) ) : '';
             }
             // Custom meta WAPF — np. "Wydruk odbitki"
             $extras = array();
@@ -542,6 +546,37 @@ class PhotoJob_Orders_Dashboard {
         wp_send_json_success( array( 'items' => $items ) );
     }
 
+    /**
+     * Produkty pozycji, ich kategorie i miniatury do pamięci podręcznej kilkoma zapytaniami (v1.9.0) — zamiast
+     * kilku zapytań na każdą pozycję przy rozwijaniu wiersza zamówienia.
+     *
+     * @param WC_Order_Item[] $order_items
+     */
+    private function prime_line_item_caches( $order_items ) {
+        $product_ids = array();
+        foreach ( $order_items as $item ) {
+            $pid = is_callable( array( $item, 'get_variation_id' ) ) && $item->get_variation_id() ? $item->get_variation_id() : ( is_callable( array( $item, 'get_product_id' ) ) ? $item->get_product_id() : 0 );
+            if ( $pid ) {
+                $product_ids[] = (int) $pid;
+            }
+        }
+        $product_ids = array_values( array_unique( $product_ids ) );
+        if ( empty( $product_ids ) ) {
+            return;
+        }
+        _prime_post_caches( $product_ids, true, true );
+        $thumb_ids = array();
+        foreach ( $product_ids as $pid ) {
+            $thumb = (int) get_post_meta( $pid, '_thumbnail_id', true );
+            if ( $thumb ) {
+                $thumb_ids[] = $thumb;
+            }
+        }
+        if ( ! empty( $thumb_ids ) ) {
+            _prime_post_caches( array_values( array_unique( $thumb_ids ) ), false, true );
+        }
+    }
+
     /** ============ RENDER ============ */
 
     public function render_page() {
@@ -561,9 +596,11 @@ class PhotoJob_Orders_Dashboard {
             'paged'             => max( 1, absint( $_GET['paged'] ?? 1 ) ),
         );
 
-        $query = $this->build_query( $f, $is_worker );
-        $orders = wc_get_orders( $query );
-        $total = $this->count_orders( $f );
+        // v1.9.0: strona i liczba wszystkich wyników jednym zapytaniem (paginate) — wcześniej drugie zapytanie
+        // pobierało identyfikatory WSZYSTKICH pasujących zamówień tylko po to, żeby je policzyć.
+        $page = wc_get_orders( $this->build_query( $f, $is_worker ) + array( 'paginate' => true ) );
+        $orders = is_object( $page ) ? (array) $page->orders : array();
+        $total = is_object( $page ) ? (int) $page->total : 0;
         $total_pages = max( 1, (int) ceil( $total / $f['per_page'] ) );
 
         $banks = get_option( 'pjo_settings_banks', array() );
@@ -797,7 +834,7 @@ class PhotoJob_Orders_Dashboard {
                                 if (it.thumb) html += '<img src="' + it.thumb + '" width="60" height="60" style="object-fit:cover;" class="pjo-thumb" data-large="' + (it.thumb_large || it.thumb) + '" data-name="' + (it.name||'').replace(/"/g,'&quot;') + '" title="Kliknij, by powiększyć">';
                                 html += '<div style="flex:1;">';
                                 html += '<strong>' + (it.name||'').replace(/</g,'&lt;') + '</strong>';
-                                if (it.cats) html += ' <span class="cats">' + it.cats.replace(/</g,'&lt;') + '</span>';
+                                if (it.categories) html += ' <span class="cats">' + it.categories.replace(/</g,'&lt;') + '</span>'; // v1.9.0: serwer wysyła `categories` — od 1.4.0 kategoria się nie pokazywała.
                                 var extras = [];
                                 Object.keys(it.extras||{}).forEach(function(k) { extras.push('<strong>'+k.replace(/</g,'&lt;')+':</strong> '+(it.extras[k]||'').replace(/</g,'&lt;')); });
                                 if (extras.length) html += '<div class="extras">' + extras.join(' • ') + '</div>';
@@ -1537,14 +1574,5 @@ class PhotoJob_Orders_Dashboard {
             $args['s'] = $f['search'];
         }
         return $args;
-    }
-
-    private function count_orders( $f ) {
-        $count_args = $this->build_query( $f, false );
-        $count_args['limit'] = -1;
-        $count_args['return'] = 'ids';
-        $count_args['paged'] = 1;
-        $ids = wc_get_orders( $count_args );
-        return is_array( $ids ) ? count( $ids ) : 0;
     }
 }

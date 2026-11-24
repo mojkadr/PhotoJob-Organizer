@@ -42,23 +42,68 @@ class PhotoJob_Duplicates {
         if ( ! function_exists( 'wc_get_orders' ) ) {
             return array();
         }
-        $orders = wc_get_orders( array(
-            'limit'  => -1,
-            'status' => self::active_statuses(),
-            'return' => 'objects',
-            'orderby'=> 'date',
-            'order'  => 'DESC',
-        ) );
+        $clusters = self::build_clusters( self::fetch_active_contacts() );
+        set_transient( self::CACHE_KEY, $clusters, self::CACHE_TTL );
+        return $clusters;
+    }
 
+    /**
+     * Dane kontaktowe otwartych zamówień JEDNYM zapytaniem (v1.9.0) — zamiast wczytywać każde zamówienie jako pełny
+     * obiekt WC_Order (przy setkach otwartych zamówień to była główna część czasu listy zamówień).
+     * Kolejność jak wcześniej w wc_get_orders: najnowsze pierwsze. Obsługuje oba magazyny zamówień WooCommerce
+     * (HPOS i klasyczne wpisy).
+     *
+     * @return array<int, array{id:int, email:string, first_name:string, last_name:string, company:string}>
+     */
+    public static function fetch_active_contacts() {
+        global $wpdb;
+        $statuses     = array_map( function( $s ) { return 'wc-' . $s; }, self::active_statuses() );
+        $placeholders = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+        if ( self::uses_hpos() ) {
+            $sql = "SELECT o.id, COALESCE(NULLIF(o.billing_email, ''), a.email, '') AS email,
+                        COALESCE(a.first_name, '') AS first_name, COALESCE(a.last_name, '') AS last_name, COALESCE(a.company, '') AS company
+                    FROM {$wpdb->prefix}wc_orders o
+                    LEFT JOIN {$wpdb->prefix}wc_order_addresses a ON a.order_id = o.id AND a.address_type = 'billing'
+                    WHERE o.type = 'shop_order' AND o.status IN ({$placeholders})
+                    ORDER BY o.date_created_gmt DESC, o.id DESC";
+        } else {
+            $sql = "SELECT p.ID AS id,
+                        COALESCE(MAX(CASE WHEN m.meta_key = '_billing_email' THEN m.meta_value END), '') AS email,
+                        COALESCE(MAX(CASE WHEN m.meta_key = '_billing_first_name' THEN m.meta_value END), '') AS first_name,
+                        COALESCE(MAX(CASE WHEN m.meta_key = '_billing_last_name' THEN m.meta_value END), '') AS last_name,
+                        COALESCE(MAX(CASE WHEN m.meta_key = '_billing_company' THEN m.meta_value END), '') AS company
+                    FROM {$wpdb->posts} p
+                    LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key IN ('_billing_email', '_billing_first_name', '_billing_last_name', '_billing_company')
+                    WHERE p.post_type = 'shop_order' AND p.post_status IN ({$placeholders})
+                    GROUP BY p.ID
+                    ORDER BY p.post_date DESC, p.ID DESC";
+        }
+        return (array) $wpdb->get_results( $wpdb->prepare( $sql, $statuses ), ARRAY_A );
+    }
+
+    /** Czy WooCommerce trzyma zamówienia w tabelach HPOS (wc_orders) — wtedy to one są źródłem prawdy. */
+    private static function uses_hpos() {
+        return class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+            && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+    }
+
+    /**
+     * Klastry dubli z wierszy kontaktowych (czysta logika, bez bazy): ten sam e-mail albo te same imię i nazwisko
+     * (gdy puste — nazwa firmy). Bliźniaki w kolejności wierszy.
+     *
+     * @param array<int, array{id:int|string, email:string, first_name:string, last_name:string, company:string}> $rows
+     * @return array<int, array{reason:string, siblings:int[]}>
+     */
+    public static function build_clusters( array $rows ) {
         $by_email = array();
         $by_name  = array();
         $meta     = array();
-        foreach ( $orders as $o ) {
-            $oid = $o->get_id();
-            $email = strtolower( trim( $o->get_billing_email() ) );
-            $name = self::normalize_name( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() );
+        foreach ( $rows as $r ) {
+            $oid = (int) $r['id'];
+            $email = strtolower( trim( (string) $r['email'] ) );
+            $name = self::normalize_name( $r['first_name'] . ' ' . $r['last_name'] );
             if ( $name === '' ) {
-                $name = self::normalize_name( $o->get_billing_company() );
+                $name = self::normalize_name( $r['company'] );
             }
             $meta[ $oid ] = array( 'email' => $email, 'name' => $name );
             if ( $email !== '' ) {
@@ -96,7 +141,6 @@ class PhotoJob_Duplicates {
                 );
             }
         }
-        set_transient( self::CACHE_KEY, $clusters, self::CACHE_TTL );
         return $clusters;
     }
 

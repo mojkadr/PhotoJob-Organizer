@@ -57,16 +57,16 @@ class PhotoJob_Accounting_Table_Generator {
             'status'         => $statuses,
             'orderby'        => 'date',
             'order'          => 'DESC',
-            'return'         => 'ids',
+            // v1.9.0: obiekty od razu — WooCommerce czyta je hurtem (zamówienia + meta kilkoma zapytaniami).
+            // Wcześniej 'ids' + wc_get_order() na każde zamówienie = osobne zapytania per zamówienie (N+1).
+            'return'         => 'objects',
         );
 
         // Pobierz zamówienia
-        $order_ids = wc_get_orders( $args );
+        $orders = wc_get_orders( $args );
         $orders_data = array();
 
-        foreach ( $order_ids as $order_id ) {
-            $order = wc_get_order( $order_id );
-
+        foreach ( $orders as $order ) {
             if ( ! $order ) {
                 continue;
             }

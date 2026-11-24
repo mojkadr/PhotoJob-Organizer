@@ -48,8 +48,7 @@ package-lock.json
 # PHPStorm
 .phpstorm.meta.php
 
-# Testing
-/tests/
+# Testing (tests/ jest w repo od 1.9.0 — runner, kontrole negatywne, pomiary na stagingu)
 phpunit.xml
 
 # Environment

@@ -1,0 +1,7 @@
+# Wtyczka i skrypty lecą na serwery Linux — zawsze LF, niezależnie od core.autocrlf na Windowsie (jak w FotoPanelu).
+* text=auto eol=lf
+*.zip binary
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.pdf binary

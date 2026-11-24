@@ -138,6 +138,19 @@ PhotoJob-Organizer/
 └── README.md                                 # Ten plik
 ```
 
+## Testy
+
+    php -d extension_dir=<php>\ext -d extension=mbstring tests/run.php            # logika bez WordPressa
+    php tests/negative-controls.php "<to samo polecenie php>"                       # każda odtworzona wada MUSI wywrócić test
+
+Staging `foto.margol.xce.pl` (pliki z `tests/staging/` do katalogu domowego, `wp` z katalogu strony):
+
+    wp eval-file ~/perf-dane.php produkty | zamowienia <od> <ile> | meta | stan | sprzataj   # 1500 zamówień serii `_pjo_perf`
+    wp eval-file ~/perf-pomiar.php        # czasy, liczba zapytań i md5 wyniku każdego ekranu (md5 przed = po zmianie)
+    wp eval-file ~/perf-legacy.php kopiuj | porownaj | sprzataj   # gałąź SQL dla klasycznych tabel = gałąź HPOS
+    bash ~/perf-http.sh                   # pełne żądania stron (ciasteczka z tmp-admin.sh FotoPanelu)
+    NODE_PATH=D:\CLAUDE\node-tools\node_modules node tests/e2e/zamowienia.e2e.js <ciasteczka> <zrzuty> [edge|firefox] [liczba-w-miesiącu]
+
 ## Rozszerzanie funkcjonalności
 
 ### Filtr: Statusy zamówień
