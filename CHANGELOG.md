@@ -1,5 +1,61 @@
 # CHANGELOG — PhotoJob Organizer
 
+## [1.8.2] — 2026-08-18 — Data wpłaty: fallback po kliencie i kwocie
+
+### Added
+- **Dopasowanie przelewów BEZ numeru zamówienia w tytule** („Opłata za zdjęcia
+  Pola P Żłobek Zielony Motylek", „ZDJĘCIA GABRIEL KOSTEK"). Zamówienia
+  niedopasowane po numerze przechodzą przez drugi przebieg: dopasowanie po
+  **wszystkich tokenach imienia i nazwiska klienta ORAZ kwocie** (brutto/netto)
+  — wyłącznie wśród przelewów niezużytych przez match numerowy, każdy przelew
+  pokrywa najwyżej jedno zamówienie.
+- Odporność na warianty zapisu: polskie znaki vs ich brak („Zlamaniec" vs
+  „ZŁAMANIEC"), tekst sklejony bez spacji z PDF („PIKKAROLINAUL…"), znaki
+  spoza ASCII zdegradowane do `?` w PDF, drugie imię w danych nadawcy
+  („ILONA KATARZYNA KOSTEK" vs „Ilona Kostek"), kwoty `145,00`/`145.00`.
+- Bonus: fallback ratuje też numery sklejone z resztą tytułu w PDF
+  („1535801_26WZG…" — granica cyfr ubijała match numerowy).
+
+### Weryfikacja (E2E na realnym wyciągu, sesja wiosenna 2026)
+- CSV mBank (01.05–12.08): 57 po numerze + 2 fallbackiem = **59/59 zamówień**.
+- PDF mBank (01.06–31.07): 56 po numerze + 3 fallbackiem = **59/59**, w tym
+  15358 ze sklejonym numerem; zero regresji, zero fałszywych dopasowań
+  (daty 1:1 z wcześniejszym raportem tam, gdzie obie metody widzą przelew).
+
+## [1.8.1] — 2026-08-16 — Fix nagłówka miesiąca w raporcie
+
+### Fixed
+- **Nagłówek raportu (XLSX i CSV) pokazywał zawsze miesiąc z daty początkowej** —
+  raport za zakres wielomiesięczny (np. 2026-01-01 – 2026-08-16) miał w nagłówku
+  „Miesiąc: STYCZEŃ 2026". Teraz zakres w obrębie jednego miesiąca daje
+  „Miesiąc: CZERWIEC 2026", a dłuższy — „Okres: CZERWIEC 2026 – LIPIEC 2026"
+  (nowy helper `get_period_label()` w `class-excel-exporter.php`).
+
+## [1.8.0] — 2026-08-05 — Raport księgowy: kolumna „Data wpłaty" z wyciągu bankowego
+
+### Added — dopasowanie rzeczywistych dat wpłat
+- **Upload wyciągu bankowego** na stronie „Raport księgowy" (PDF lub CSV, opcjonalny).
+  Gdy wgrany, do raportu dochodzi kolumna **„Data wpłaty"** (tuż po „Data zakupu") =
+  rzeczywista data zaksięgowania przelewu za dane zamówienie.
+- **Parser `PJO_Bank_Statement`** (`includes/class-pjo-bank-statement.php`), samodzielny,
+  bez zewnętrznych zależności:
+  - **PDF** (elektroniczne zestawienie operacji mBanku): dekoduje strumienie tekstu
+    z ToUnicode CMap **per-font** (subset ArialMT/ArialBoldMT), po czym dzieli tekst na
+    transakcje wg dat (data księgowania/operacji poprzedza opis z numerem zamówienia).
+  - **CSV** (eksport operacji): autodetekcja kodowania (CP1250→UTF-8), separatora (`;`/`,`)
+    i formatu daty; wierszem transakcji jest każdy wiersz zaczynający się od daty.
+- **Dopasowanie po numerze**, nie regexem: dla każdego zamówienia z raportu szukamy
+  jego numeru jako samodzielnego tokenu w treści przelewu (granice cyfr). Przed matchem
+  wycinane są długie ciągi cyfr (IBAN-y) i kody pocztowe → zero fałszywych trafień.
+  Obsługiwane różne formaty opisu: „Zamówienie numer 15273", „NUMER ZAMÓWIENIA: 15274",
+  sama liczba „15278", „OPLATA ZA ZAMOWIENIE: 15277…". Wygrywa pierwsza chronologicznie wpłata.
+- Podsumowanie raportu pokazuje „Dopasowano wpłat z wyciągu: X z Y".
+
+### Bezpieczeństwo
+- Upload waliduje typ (`wp_check_filetype_and_ext`: pdf/csv/txt), rozmiar (limit 20 MB),
+  `is_uploaded_file`; plik parsowany z tmp, nie zapisywany na dysk. Nonce + capability
+  (`pjo_export_accounting`) jak dotychczas.
+
 ## [1.7.2] — 2026-07-18 — Format odbitki 10x15 + formaty edytowalne w ustawieniach
 
 ### Added

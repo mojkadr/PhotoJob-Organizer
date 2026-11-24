@@ -118,6 +118,7 @@ class PhotoJob_Accounting_Table_Generator {
             'status'          => $status,
             'customer'        => $customer_name,
             'revenue_net'     => $revenue_net,
+            'total_gross'     => round( (float) $order->get_total(), 2 ),
             'payment_method'  => $payment_method,
         );
     }
@@ -209,41 +210,84 @@ class PhotoJob_Accounting_Table_Generator {
     /**
      * Generuj dane tabeli dla zakresu dat
      *
-     * @param string $date_from Data początkowa (format: Y-m-d)
-     * @param string $date_to Data końcowa (format: Y-m-d)
+     * @param string     $date_from         Data początkowa (format: Y-m-d)
+     * @param string     $date_to           Data końcowa (format: Y-m-d)
+     * @param array|null $bank_transactions Opcjonalna lista transakcji z wyciągu
+     *                                      bankowego [ ['date'=>...,'text'=>...], ... ].
+     *                                      Gdy podana — dokłada kolumnę „Data wpłaty".
      * @return array Dane tabeli
      */
-    public function generate_table_data( $date_from, $date_to = null ) {
+    public function generate_table_data( $date_from, $date_to = null, $bank_transactions = null ) {
         // Pobierz zamówienia
         $orders = $this->get_orders( $date_from, $date_to );
 
-        // Przygotuj dane tabeli
+        // Czy dokładamy kolumnę z rzeczywistą datą wpłaty?
+        $with_payment = is_array( $bank_transactions ) && ! empty( $bank_transactions );
+        $payment_map  = array();
+        if ( $with_payment ) {
+            $order_numbers = wp_list_pluck( $orders, 'order_number' );
+
+            // Metadane do fallbacku: przelewy bez numeru zamówienia w tytule
+            // dopasowywane po kliencie + kwocie (brutto i netto jako kandydaci).
+            $orders_meta = array();
+            foreach ( $orders as $order_data ) {
+                $amounts = array( $order_data['revenue_net'] );
+                if ( isset( $order_data['total_gross'] ) ) {
+                    $amounts[] = $order_data['total_gross'];
+                }
+                $orders_meta[ (string) $order_data['order_number'] ] = array(
+                    'customer' => $order_data['customer'],
+                    'amounts'  => array_values( array_unique( $amounts ) ),
+                );
+            }
+
+            $payment_map = PJO_Bank_Statement::build_payment_map( $bank_transactions, $order_numbers, $orders_meta );
+        }
+
+        // Nagłówki (kolumna „Data wpłaty" tuż po „Data zakupu").
+        $headers = array( 'Data zakupu' );
+        if ( $with_payment ) {
+            $headers[] = 'Data wpłaty';
+        }
+        $headers = array_merge( $headers, array(
+            'Nr zam.',
+            'Status',
+            'Klient',
+            'Przychód netto [zł]',
+            'Sposób płatności',
+        ) );
+
         $table_data = array(
-            'headers' => array(
-                'Data zakupu',
-                'Nr zam.',
-                'Status',
-                'Klient',
-                'Przychód netto [zł]',
-                'Sposób płatności',
-            ),
-            'rows' => array(),
+            'headers' => $headers,
+            'rows'    => array(),
             'summary' => array(),
         );
 
         $total_net_revenue = 0;
+        $matched_payments  = 0;
 
         foreach ( $orders as $order_data ) {
-            $table_data['rows'][] = array(
-                $order_data['date_purchase'],
+            $row = array( $order_data['date_purchase'] );
+
+            if ( $with_payment ) {
+                $number       = (string) $order_data['order_number'];
+                $payment_date = isset( $payment_map[ $number ] ) ? $payment_map[ $number ] : '';
+                if ( $payment_date !== '' ) {
+                    $matched_payments++;
+                }
+                $row[] = $payment_date;
+            }
+
+            $row = array_merge( $row, array(
                 $order_data['order_number'],
                 $order_data['status'],
                 $order_data['customer'],
                 number_format( $order_data['revenue_net'], 2, ',', ' ' ),
                 $order_data['payment_method'],
-            );
+            ) );
 
-            $total_net_revenue += $order_data['revenue_net'];
+            $table_data['rows'][] = $row;
+            $total_net_revenue   += $order_data['revenue_net'];
         }
 
         // Dodaj podsumowanie
@@ -253,6 +297,10 @@ class PhotoJob_Accounting_Table_Generator {
             'date_from'         => $date_from,
             'date_to'           => $date_to ? $date_to : current_time( 'Y-m-d' ),
         );
+
+        if ( $with_payment ) {
+            $table_data['summary']['payments_matched'] = $matched_payments;
+        }
 
         return $table_data;
     }

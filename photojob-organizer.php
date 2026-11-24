@@ -3,7 +3,7 @@
  * Plugin Name: PhotoJob Organizer
  * Plugin URI: https://github.com/mojkadr/PhotoJob-Organizer
  * Description: Narzędzie do organizacji zamówień fotograficznych i generowania raportów księgowych
- * Version: 1.7.2
+ * Version: 1.8.2
  * Author: MójKadr
  * Author URI: https://mojkadr.eu
  * License: GPL v2 or later
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Definicje stałych
-define( 'PHOTOJOB_VERSION', '1.7.2' );
+define( 'PHOTOJOB_VERSION', '1.8.2' );
 define( 'PHOTOJOB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PHOTOJOB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PHOTOJOB_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -74,6 +74,7 @@ class PhotoJob_Organizer {
         require_once PHOTOJOB_PLUGIN_DIR . 'includes/class-pjo-print-batch.php';
 
         // Accounting (v1.0.x)
+        require_once PHOTOJOB_PLUGIN_DIR . 'includes/class-pjo-bank-statement.php';
         require_once PHOTOJOB_PLUGIN_DIR . 'includes/class-accounting-table-generator.php';
         require_once PHOTOJOB_PLUGIN_DIR . 'includes/class-excel-exporter.php';
 

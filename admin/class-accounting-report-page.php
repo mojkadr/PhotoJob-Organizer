@@ -86,9 +86,25 @@ class PhotoJob_Accounting_Report_Page {
             return;
         }
 
+        // Opcjonalny wyciąg bankowy → transakcje do dopasowania dat wpłat.
+        $bank_transactions = $this->maybe_parse_bank_statement();
+        if ( is_wp_error( $bank_transactions ) ) {
+            add_settings_error(
+                'photojob_accounting',
+                'bank_parse_error',
+                sprintf(
+                    /* translators: %s: komunikat błędu parsera wyciągu */
+                    __( 'Nie udało się przetworzyć wyciągu bankowego: %s', 'photojob-organizer' ),
+                    $bank_transactions->get_error_message()
+                ),
+                'error'
+            );
+            return;
+        }
+
         // Generuj dane tabeli
         $generator = PhotoJob_Accounting_Table_Generator::get_instance();
-        $table_data = $generator->generate_table_data( $date_from, $date_to );
+        $table_data = $generator->generate_table_data( $date_from, $date_to, $bank_transactions );
 
         // Pobierz informacje o firmie z ustawień WooCommerce
         $company_info = $this->get_company_info();
@@ -145,6 +161,42 @@ class PhotoJob_Accounting_Report_Page {
     }
 
     /**
+     * Jeśli wgrano wyciąg bankowy — sparsuj go do listy transakcji.
+     *
+     * @return array|null|WP_Error Lista transakcji, null gdy brak pliku,
+     *                             WP_Error gdy plik jest błędny.
+     */
+    private function maybe_parse_bank_statement() {
+        // Brak pola albo brak wybranego pliku → pomijamy (kolumna nie powstanie).
+        if ( ! isset( $_FILES['bank_statement'] ) || ! is_array( $_FILES['bank_statement'] ) ) {
+            return null;
+        }
+        $file = $_FILES['bank_statement'];
+        if ( ! isset( $file['error'] ) || $file['error'] === UPLOAD_ERR_NO_FILE ) {
+            return null;
+        }
+        if ( $file['error'] !== UPLOAD_ERR_OK ) {
+            return new WP_Error( 'pjo_upload_error', __( 'Błąd podczas wgrywania pliku.', 'photojob-organizer' ) );
+        }
+        if ( empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
+            return new WP_Error( 'pjo_upload_invalid', __( 'Nieprawidłowy plik.', 'photojob-organizer' ) );
+        }
+
+        // Walidacja typu po rozszerzeniu + rzeczywistym MIME (wp_check_filetype_and_ext).
+        $check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], array(
+            'pdf' => 'application/pdf',
+            'csv' => 'text/csv',
+            'txt' => 'text/plain',
+        ) );
+        $ext = $check['ext'] ? $check['ext'] : strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
+        if ( ! in_array( $ext, array( 'pdf', 'csv', 'txt' ), true ) ) {
+            return new WP_Error( 'pjo_upload_type', __( 'Dozwolone formaty wyciągu: PDF lub CSV.', 'photojob-organizer' ) );
+        }
+
+        return PJO_Bank_Statement::parse_file( $file['tmp_name'], $ext );
+    }
+
+    /**
      * Waliduj datę
      *
      * @param string $date Data do walidacji
@@ -170,7 +222,7 @@ class PhotoJob_Accounting_Report_Page {
                 <h2><?php _e( 'Generuj zestawienie transakcji', 'photojob-organizer' ); ?></h2>
                 <p><?php _e( 'Wybierz zakres dat, aby wygenerować raport księgowy z zamówień.', 'photojob-organizer' ); ?></p>
 
-                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
                     <input type="hidden" name="action" value="photojob_export_accounting">
                     <?php wp_nonce_field( 'photojob_export_accounting', 'photojob_accounting_nonce' ); ?>
 
@@ -213,6 +265,23 @@ class PhotoJob_Accounting_Report_Page {
 
                             <tr>
                                 <th scope="row">
+                                    <label for="bank_statement"><?php _e( 'Wyciąg bankowy', 'photojob-organizer' ); ?></label>
+                                </th>
+                                <td>
+                                    <input
+                                        type="file"
+                                        id="bank_statement"
+                                        name="bank_statement"
+                                        accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain"
+                                    >
+                                    <p class="description">
+                                        <?php _e( 'Opcjonalnie: wgraj wyciąg z banku (PDF lub CSV), aby dopisać do raportu kolumnę <strong>„Data wpłaty"</strong> — rzeczywistą datę zaksięgowania przelewu za każde zamówienie. Numery zamówień dopasowywane są automatycznie po treści przelewu.', 'photojob-organizer' ); ?>
+                                    </p>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row">
                                     <label for="export_format"><?php _e( 'Format eksportu', 'photojob-organizer' ); ?></label>
                                 </th>
                                 <td>
@@ -247,7 +316,13 @@ class PhotoJob_Accounting_Report_Page {
                     <li><strong><?php _e( 'Klient', 'photojob-organizer' ); ?></strong> - <?php _e( 'imię i nazwisko klienta', 'photojob-organizer' ); ?></li>
                     <li><strong><?php _e( 'Przychód netto [zł]', 'photojob-organizer' ); ?></strong> - <?php _e( 'wartość zamówienia bez podatku VAT', 'photojob-organizer' ); ?></li>
                     <li><strong><?php _e( 'Sposób płatności', 'photojob-organizer' ); ?></strong> - <?php _e( 'metoda płatności użyta w zamówieniu', 'photojob-organizer' ); ?></li>
+                    <li><strong><?php _e( 'Data wpłaty', 'photojob-organizer' ); ?></strong> - <?php _e( 'rzeczywista data zaksięgowania przelewu (tylko gdy wgrasz wyciąg bankowy)', 'photojob-organizer' ); ?></li>
                 </ul>
+
+                <p>
+                    <strong><?php _e( 'Dopasowanie wpłat:', 'photojob-organizer' ); ?></strong>
+                    <?php _e( 'wtyczka szuka numeru każdego zamówienia w treści przelewów z wyciągu — obsługuje różne formaty opisu (np. „Zamówienie numer 15273", „NUMER ZAMÓWIENIA: 15274", samą liczbę). Zamówienia bez odnalezionej wpłaty mają pustą kolumnę.', 'photojob-organizer' ); ?>
+                </p>
 
                 <p>
                     <strong><?php _e( 'Domyślnie pobierane są zamówienia o statusach:', 'photojob-organizer' ); ?></strong>

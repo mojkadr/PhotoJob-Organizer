@@ -113,9 +113,8 @@ class PhotoJob_Excel_Exporter {
                 $data[] = array( '', 'REGON: ' . $company_info['regon'] );
             }
 
-            // Dodaj miesiąc
-            $month_name = $this->get_month_name( $date_from );
-            $data[] = array( '', '<b>Miesiąc: ' . $month_name . '</b>' );
+            // Dodaj miesiąc lub okres
+            $data[] = array( '', '<b>' . $this->get_period_label( $date_from, $date_to ) . '</b>' );
 
             // Puste linie
             $data[] = array();
@@ -149,6 +148,9 @@ class PhotoJob_Excel_Exporter {
             $data[] = array( '', 'Liczba zamówień: ' . $summary['total_orders'] );
             $data[] = array( '', 'Suma przychodu netto: ' . $summary['total_net_revenue'] . ' zł' );
             $data[] = array( '', 'Zakres dat: ' . $summary['date_from'] . ' - ' . $summary['date_to'] );
+            if ( isset( $summary['payments_matched'] ) ) {
+                $data[] = array( '', 'Dopasowano wpłat z wyciągu: ' . $summary['payments_matched'] . ' z ' . $summary['total_orders'] );
+            }
         }
 
         // Utwórz plik Excel
@@ -193,6 +195,24 @@ class PhotoJob_Excel_Exporter {
     }
 
     /**
+     * Etykieta okresu raportu: pojedynczy miesiąc albo zakres miesięcy
+     *
+     * @param string $date_from Data początkowa w formacie Y-m-d
+     * @param string $date_to Data końcowa w formacie Y-m-d
+     * @return string Np. "Miesiąc: CZERWIEC 2026" lub "Okres: CZERWIEC 2026 – LIPIEC 2026"
+     */
+    private function get_period_label( $date_from, $date_to ) {
+        $from_label = $this->get_month_name( $date_from );
+        $to_label = $this->get_month_name( $date_to );
+
+        if ( '' === $to_label || $from_label === $to_label ) {
+            return 'Miesiąc: ' . $from_label;
+        }
+
+        return 'Okres: ' . $from_label . ' – ' . $to_label;
+    }
+
+    /**
      * Eksportuj do formatu CSV
      *
      * @param array $table_data Dane tabeli
@@ -233,9 +253,8 @@ class PhotoJob_Excel_Exporter {
                 fputcsv( $output, array( '', 'REGON: ' . $company_info['regon'] ), ';' );
             }
 
-            // Dodaj miesiąc
-            $month_name = $this->get_month_name( $date_from );
-            fputcsv( $output, array( '', 'Miesiąc: ' . $month_name ), ';' );
+            // Dodaj miesiąc lub okres
+            fputcsv( $output, array( '', $this->get_period_label( $date_from, $date_to ) ), ';' );
 
             // Pusta linia
             fputcsv( $output, array(), ';' );
@@ -265,6 +284,9 @@ class PhotoJob_Excel_Exporter {
             fputcsv( $output, array( '', 'Liczba zamówień: ' . $summary['total_orders'] ), ';' );
             fputcsv( $output, array( '', 'Suma przychodu netto: ' . $summary['total_net_revenue'] . ' zł' ), ';' );
             fputcsv( $output, array( '', 'Zakres dat: ' . $summary['date_from'] . ' - ' . $summary['date_to'] ), ';' );
+            if ( isset( $summary['payments_matched'] ) ) {
+                fputcsv( $output, array( '', 'Dopasowano wpłat z wyciągu: ' . $summary['payments_matched'] . ' z ' . $summary['total_orders'] ), ';' );
+            }
         }
 
         fclose( $output );
