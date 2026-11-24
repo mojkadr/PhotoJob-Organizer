@@ -52,13 +52,69 @@ class FotoZlecenia_QNAP_Client {
      * @param array|null $settings Nadpisanie ustawień (domyślnie z fotozlecenia_settings_qnap).
      */
     public function __construct( $settings = null ) {
-        $q = $settings ?: get_option( 'fotozlecenia_settings_qnap', array() );
-        $this->host       = isset( $q['host'] ) ? trim( $q['host'] ) : '';
-        $this->port       = isset( $q['port'] ) ? absint( $q['port'] ) : 443;
-        $this->use_ssl    = isset( $q['use_ssl'] ) ? (bool) $q['use_ssl'] : true;
-        $this->verify_ssl = isset( $q['verify_ssl'] ) ? (bool) $q['verify_ssl'] : false;
-        $this->user       = isset( $q['user'] ) ? trim( $q['user'] ) : '';
-        $this->password   = class_exists( 'FotoZlecenia_Settings' ) ? FotoZlecenia_Settings::get_qnap_password() : '';
+        $c = self::polaczenie(
+            $settings ?: get_option( 'fotozlecenia_settings_qnap', array() ),
+            $settings ? null : self::z_fotopanelu(), // Test z formularza (wartości z pól) = zawsze własne dane.
+            class_exists( 'FotoZlecenia_Settings' ) ? FotoZlecenia_Settings::get_qnap_password() : ''
+        );
+        $this->host       = $c['host'];
+        $this->port       = $c['port'];
+        $this->use_ssl    = $c['use_ssl'];
+        $this->verify_ssl = $c['verify_ssl'];
+        $this->user       = $c['user'];
+        $this->password   = $c['password'];
+        $this->zrodlo     = $c['zrodlo'];
+    }
+
+    /** @var string Skąd dane logowania: 'fotopanel' albo 'fotozlecenia'. */
+    public $zrodlo = 'fotozlecenia';
+
+    /**
+     * Dane połączenia (2.3.0): przy FotoPanelu jego „Połączenie z NAS” — jedno miejsce na host, konto i hasło dla
+     * wszystkich modułów; bez FotoPanelu własne ustawienia FotoZleceń, jak dotąd. Czysta logika (testy bez WP).
+     *
+     * @param array      $wlasne       Opcja `fotozlecenia_settings_qnap`.
+     * @param array|null $fp           null = brak FotoPanelu; inaczej host, port, ssl, username, password (odszyfrowane).
+     * @param string     $haslo_wlasne Hasło z ustawień FotoZleceń.
+     */
+    public static function polaczenie( array $wlasne, $fp, $haslo_wlasne ) {
+        if ( is_array( $fp ) ) {
+            return array(
+                'host'       => trim( (string) ( $fp['host'] ?? '' ) ),
+                'port'       => (int) ( $fp['port'] ?? 443 ),
+                'use_ssl'    => (bool) ( $fp['ssl'] ?? true ),
+                'verify_ssl' => false, // Jak dotąd w FotoZleceniach: NAS z własnym certyfikatem (przypinanie klucza ma tylko FotoPanel).
+                'user'       => (string) ( $fp['username'] ?? '' ),
+                'password'   => (string) ( $fp['password'] ?? '' ),
+                'zrodlo'     => 'fotopanel',
+            );
+        }
+
+        return array(
+            'host'       => isset( $wlasne['host'] ) ? trim( (string) $wlasne['host'] ) : '',
+            'port'       => isset( $wlasne['port'] ) ? abs( (int) $wlasne['port'] ) : 443,
+            'use_ssl'    => isset( $wlasne['use_ssl'] ) ? (bool) $wlasne['use_ssl'] : true,
+            'verify_ssl' => isset( $wlasne['verify_ssl'] ) ? (bool) $wlasne['verify_ssl'] : false,
+            'user'       => isset( $wlasne['user'] ) ? trim( (string) $wlasne['user'] ) : '',
+            'password'   => (string) $haslo_wlasne,
+            'zrodlo'     => 'fotozlecenia',
+        );
+    }
+
+    /** Czy FotoPanel jest włączony z funkcjami połączenia — wtedy FotoZlecenia logują się jego kontem. */
+    public static function przez_fotopanel() {
+        return function_exists( 'FotoPanel\\Qnap\\settings' ) && function_exists( 'FotoPanel\\Crypto\\decrypt' ) && function_exists( 'FotoPanel\\Crypto\\site_key' );
+    }
+
+    /** Dane połączenia FotoPanelu; hasło nieczytelne (np. po przeniesieniu strony) = puste → „nie skonfigurowany”. */
+    private static function z_fotopanelu() {
+        if ( ! self::przez_fotopanel() ) {
+            return null;
+        }
+        $s     = \FotoPanel\Qnap\settings();
+        $haslo = '' === $s['password_enc'] ? null : \FotoPanel\Crypto\decrypt( $s['password_enc'], \FotoPanel\Crypto\site_key() );
+
+        return array( 'host' => $s['host'], 'port' => $s['port'], 'ssl' => $s['ssl'], 'username' => $s['username'], 'password' => (string) $haslo );
     }
 
     public function is_configured() {
@@ -77,7 +133,9 @@ class FotoZlecenia_QNAP_Client {
             return true;
         }
         if ( ! $this->is_configured() ) {
-            $this->last_error = __( 'QNAP nie jest skonfigurowany (host / użytkownik / hasło).', 'fotozlecenia' );
+            $this->last_error = 'fotopanel' === $this->zrodlo
+                ? __( 'Połączenie z NAS-em nie jest skonfigurowane — FotoPanel → Połączenie z NAS.', 'fotozlecenia' )
+                : __( 'QNAP nie jest skonfigurowany (host / użytkownik / hasło).', 'fotozlecenia' );
             return false;
         }
         $url = $this->base_url() . '/cgi-bin/authLogin.cgi';

@@ -467,17 +467,6 @@ class FotoZlecenia_Orders_Dashboard {
                 wp_send_json_success( array( 'value' => $new, 'label' => wc_get_order_status_name( $new ) ) );
                 break;
 
-            case 'bank':
-                $bank = sanitize_text_field( $value );
-                $existing = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$meta_table} WHERE order_id=%d", $order_id ) );
-                if ( $existing ) {
-                    $wpdb->update( $meta_table, array( 'bank_account' => $bank ), array( 'order_id' => $order_id ) );
-                } else {
-                    $wpdb->insert( $meta_table, array( 'order_id' => $order_id, 'bank_account' => $bank ) );
-                }
-                wp_send_json_success( array( 'value' => $bank ) );
-                break;
-
             default:
                 wp_send_json_error( array( 'message' => 'Unknown field' ) );
         }
@@ -603,7 +592,6 @@ class FotoZlecenia_Orders_Dashboard {
         $total = is_object( $page ) ? (int) $page->total : 0;
         $total_pages = max( 1, (int) ceil( $total / $f['per_page'] ) );
 
-        $banks = get_option( 'fotozlecenia_settings_banks', array() );
         $wc_statuses = wc_get_order_statuses();
         // Meta wszystkich zamówień strony JEDNYM zapytaniem (koniec z N+1 per wiersz).
         $metas = $this->fetch_page_meta( $orders );
@@ -730,7 +718,7 @@ class FotoZlecenia_Orders_Dashboard {
                         <th><?php _e( 'Email / Tel', 'fotozlecenia' ); ?></th>
                         <th style="width:90px;"><?php _e( 'Kwota', 'fotozlecenia' ); ?></th>
                         <th style="width:140px;"><?php _e( 'Status WC', 'fotozlecenia' ); ?></th>
-                        <th style="width:140px;"><?php _e( 'Bank', 'fotozlecenia' ); ?></th>
+                        <th style="width:140px;"><?php _e( 'Płatność', 'fotozlecenia' ); ?></th>
                     <?php endif; ?>
                     <th style="width:120px;"><?php _e( 'Uwagi / FV', 'fotozlecenia' ); ?></th>
                     <th style="width:80px;"><?php _e( 'Akcje', 'fotozlecenia' ); ?></th>
@@ -740,7 +728,7 @@ class FotoZlecenia_Orders_Dashboard {
                     <tr><td colspan="<?php echo $is_worker ? 6 : 11; ?>"><em><?php _e( 'Brak zamówień w wybranym zakresie.', 'fotozlecenia' ); ?></em></td></tr>
                 <?php else :
                     foreach ( $orders as $order ) :
-                        $this->render_order_row( $order, $is_worker, $banks, $wc_statuses, $clusters, $metas );
+                        $this->render_order_row( $order, $is_worker, $wc_statuses, $clusters, $metas );
                     endforeach;
                 endif; ?>
                 </tbody>
@@ -1405,7 +1393,7 @@ class FotoZlecenia_Orders_Dashboard {
         return $map;
     }
 
-    private function render_order_row( $order, $is_worker, $banks, $wc_statuses, $clusters = array(), $metas = array() ) {
+    private function render_order_row( $order, $is_worker, $wc_statuses, $clusters = array(), $metas = array() ) {
         $oid = $order->get_id();
         $meta = $metas[ $oid ] ?? array();
         $pack_group = $meta['pack_group'] ?? '';
@@ -1464,16 +1452,11 @@ class FotoZlecenia_Orders_Dashboard {
                     </select>
                 </td>
                 <td>
-                    <?php
-                    // #1: brak zapisanego banku → domyślnie pierwszy z listy (np. mBank).
-                    $bank_display = $bank !== '' ? $bank : ( ! empty( $banks ) ? (string) reset( $banks ) : '' );
-                    ?>
-                    <select class="pjo-inline-edit" data-order="<?php echo esc_attr( $oid ); ?>" data-field="bank" data-original="<?php echo esc_attr( $bank ); ?>">
-                        <option value=""><?php _e( '— wybierz —', 'fotozlecenia' ); ?></option>
-                        <?php foreach ( $banks as $b ) : ?>
-                            <option value="<?php echo esc_attr( $b ); ?>" <?php selected( $bank_display, $b ); ?>><?php echo esc_html( $b ); ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?php // 2.3.0: metoda płatności z zamówienia (ustawia się ją w kasie — FotoWybór → Kasa i płatności), bez ręcznej listy banków. ?>
+                    <span data-fz-platnosc><?php echo esc_html( $order->get_payment_method_title() ?: '—' ); ?></span>
+                    <?php if ( '' !== $bank ) : ?>
+                        <br><small style="color:#646970;" title="<?php esc_attr_e( 'Bank wpisany ręcznie przed wersją 2.3.0', 'fotozlecenia' ); ?>"><?php echo esc_html( $bank ); ?></small>
+                    <?php endif; ?>
                 </td>
             <?php endif; ?>
             <td>

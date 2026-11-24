@@ -36,7 +36,6 @@ class FotoZlecenia_Settings {
 
     private function __construct() {
         add_action( 'admin_post_fotozlecenia_save_settings', array( $this, 'handle_save' ) );
-        add_action( 'admin_post_fotozlecenia_refresh_cache', array( $this, 'handle_refresh_cache' ) );
         add_action( 'wp_ajax_fotozlecenia_test_qnap', array( $this, 'ajax_test_qnap' ) );
         add_action( 'wp_ajax_fotozlecenia_browse_qnap', array( $this, 'ajax_browse_qnap' ) );
         add_action( 'wp_ajax_fotozlecenia_set_source_path', array( $this, 'ajax_set_source_path' ) );
@@ -53,7 +52,6 @@ class FotoZlecenia_Settings {
 
         switch ( $tab ) {
             case 'company': $this->save_company(); break;
-            case 'banks':   $this->save_banks(); break;
             case 'qnap':    $this->save_qnap(); break;
             case 'labels':  $this->save_labels(); break;
             case 'labs':    $this->save_labs(); break;
@@ -61,19 +59,6 @@ class FotoZlecenia_Settings {
 
         wp_safe_redirect( add_query_arg( array(
             'page' => self::PAGE_SLUG, 'tab' => $tab, 'updated' => '1',
-        ), admin_url( 'admin.php' ) ) );
-        exit;
-    }
-
-    public function handle_refresh_cache() {
-        if ( ! current_user_can( 'fotozlecenia_manage_settings' ) ) {
-            wp_die( __( 'Brak uprawnień.', 'fotozlecenia' ) );
-        }
-        check_admin_referer( 'fotozlecenia_refresh_cache' );
-        FotoZlecenia_WC_Inspector::clear_cache();
-        $tab = isset( $_POST['fotozlecenia_tab'] ) ? sanitize_key( $_POST['fotozlecenia_tab'] ) : 'seasons';
-        wp_safe_redirect( add_query_arg( array(
-            'page' => self::PAGE_SLUG, 'tab' => $tab, 'refreshed' => '1',
         ), admin_url( 'admin.php' ) ) );
         exit;
     }
@@ -87,32 +72,30 @@ class FotoZlecenia_Settings {
         ) );
     }
 
-    private function save_banks() {
-        $raw = sanitize_textarea_field( $_POST['banks_list'] ?? '' );
-        $banks = array_filter( array_map( 'trim', explode( "\n", $raw ) ) );
-        update_option( 'fotozlecenia_settings_banks', array_values( $banks ) );
-    }
-
     private function save_qnap() {
         $current = get_option( 'fotozlecenia_settings_qnap', array() );
-        $data = array(
-            'host'           => sanitize_text_field( $_POST['qnap_host'] ?? '' ),
-            'port'           => absint( $_POST['qnap_port'] ?? 443 ),
-            'use_ssl'        => isset( $_POST['qnap_use_ssl'] ) ? 1 : 0,
-            'verify_ssl'     => isset( $_POST['qnap_verify_ssl'] ) ? 1 : 0,
-            'user'           => sanitize_text_field( $_POST['qnap_user'] ?? '' ),
-            'share_path'       => sanitize_text_field( $_POST['qnap_share_path'] ?? '' ),
-            'source_path'      => sanitize_text_field( $_POST['qnap_source_path'] ?? '' ),
-            'print_build_path' => sanitize_text_field( $_POST['qnap_print_build_path'] ?? '' ),
-            'password_const'   => sanitize_text_field( $_POST['qnap_password_const'] ?? '' ),
+        // 2.3.0: ścieżki i formaty zapisuje się zawsze. Dane logowania tylko bez FotoPanelu — z nim połączenie daje
+        // FotoPanel → Połączenie z NAS, a dawne dane zostają w opcji nietknięte (na wypadek wyłączenia FotoPanelu).
+        $data = array_merge( is_array( $current ) ? $current : array(), array(
+            'share_path'       => sanitize_text_field( wp_unslash( $_POST['qnap_share_path'] ?? '' ) ),
+            'source_path'      => sanitize_text_field( wp_unslash( $_POST['qnap_source_path'] ?? '' ) ),
+            'print_build_path' => sanitize_text_field( wp_unslash( $_POST['qnap_print_build_path'] ?? '' ) ),
             'print_formats'    => self::parse_print_formats( $_POST['qnap_print_formats'] ?? '' ),
-        );
-        // Hasło — jeśli user wpisał nowe, szyfruj i zapisz. Jeśli puste — zachowaj stare.
-        $new_password = $_POST['qnap_password'] ?? '';
-        if ( $new_password !== '' ) {
-            $data['password_encrypted'] = self::encrypt_password( $new_password );
-        } elseif ( isset( $current['password_encrypted'] ) ) {
-            $data['password_encrypted'] = $current['password_encrypted'];
+        ) );
+        if ( ! FotoZlecenia_QNAP_Client::przez_fotopanel() ) {
+            $data = array_merge( $data, array(
+                'host'           => sanitize_text_field( $_POST['qnap_host'] ?? '' ),
+                'port'           => absint( $_POST['qnap_port'] ?? 443 ),
+                'use_ssl'        => isset( $_POST['qnap_use_ssl'] ) ? 1 : 0,
+                'verify_ssl'     => isset( $_POST['qnap_verify_ssl'] ) ? 1 : 0,
+                'user'           => sanitize_text_field( $_POST['qnap_user'] ?? '' ),
+                'password_const' => sanitize_text_field( $_POST['qnap_password_const'] ?? '' ),
+            ) );
+            // Hasło — nowe wpisane = szyfruj; puste = zostaje zapisane.
+            $new_password = (string) ( $_POST['qnap_password'] ?? '' );
+            if ( '' !== $new_password ) {
+                $data['password_encrypted'] = self::encrypt_password( $new_password );
+            }
         }
         update_option( 'fotozlecenia_settings_qnap', $data );
 
@@ -345,7 +328,9 @@ class FotoZlecenia_Settings {
 
         $qnap = new FotoZlecenia_QNAP_Client(); // zapisane ustawienia
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'Najpierw ZAPISZ host/użytkownika/hasło QNAP (i przetestuj połączenie), potem przeglądaj.', 'fotozlecenia' ) ) );
+            wp_send_json_error( array( 'message' => FotoZlecenia_QNAP_Client::przez_fotopanel()
+                ? __( 'Połączenie z NAS-em nie jest skonfigurowane — FotoPanel → Połączenie z NAS.', 'fotozlecenia' )
+                : __( 'Najpierw ZAPISZ host/użytkownika/hasło QNAP (i przetestuj połączenie), potem przeglądaj.', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
             wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'fotozlecenia' ) . $qnap->last_error ) );
@@ -475,19 +460,15 @@ class FotoZlecenia_Settings {
             wp_die( __( 'Brak uprawnień.', 'fotozlecenia' ) );
         }
         $tabs = array(
-            'company'    => __( 'Firma', 'fotozlecenia' ),
-            'banks'      => __( 'Banki', 'fotozlecenia' ),
-            'seasons'    => __( 'Sezony', 'fotozlecenia' ),
-            'facilities' => __( 'Placówki', 'fotozlecenia' ),
-            'qnap'       => __( 'QNAP', 'fotozlecenia' ),
-            'labels'     => __( 'Etykiety', 'fotozlecenia' ),
-            'labs'       => __( 'Sklepy zewnętrzne', 'fotozlecenia' ),
+            'company' => __( 'Firma', 'fotozlecenia' ),
+            'qnap'    => __( 'NAS i ścieżki', 'fotozlecenia' ),
+            'labels'  => __( 'Etykiety', 'fotozlecenia' ),
+            'labs'    => __( 'Sklepy zewnętrzne', 'fotozlecenia' ),
         );
         $current = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'company';
         if ( ! isset( $tabs[ $current ] ) ) {
             $current = 'company';
         }
-        $readonly_tabs = array( 'seasons', 'facilities' );
         ?>
         <div class="wrap pjo-settings">
             <h1><?php _e( 'FotoZlecenia — Ustawienia', 'fotozlecenia' ); ?></h1>
@@ -495,9 +476,6 @@ class FotoZlecenia_Settings {
 
             <?php if ( ! empty( $_GET['updated'] ) ) : ?>
                 <div class="notice notice-success is-dismissible"><p><?php _e( 'Zapisano.', 'fotozlecenia' ); ?></p></div>
-            <?php endif; ?>
-            <?php if ( ! empty( $_GET['refreshed'] ) ) : ?>
-                <div class="notice notice-success is-dismissible"><p><?php _e( 'Cache odświeżony z WC.', 'fotozlecenia' ); ?></p></div>
             <?php endif; ?>
 
             <h2 class="nav-tab-wrapper">
@@ -509,42 +487,19 @@ class FotoZlecenia_Settings {
                 <?php endforeach; ?>
             </h2>
 
-            <?php
-            if ( in_array( $current, $readonly_tabs, true ) ) {
-                // Read-only tab — bez form save, tylko refresh
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="fotozlecenia_save_settings">
+                <input type="hidden" name="fotozlecenia_tab" value="<?php echo esc_attr( $current ); ?>">
+                <?php wp_nonce_field( self::NONCE_ACTION ); ?>
+                <?php
                 $method = 'render_tab_' . $current;
                 if ( method_exists( $this, $method ) ) {
                     $this->$method();
                 }
-            } else {
                 ?>
-                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-                    <input type="hidden" name="action" value="fotozlecenia_save_settings">
-                    <input type="hidden" name="fotozlecenia_tab" value="<?php echo esc_attr( $current ); ?>">
-                    <?php wp_nonce_field( self::NONCE_ACTION ); ?>
-                    <?php
-                    $method = 'render_tab_' . $current;
-                    if ( method_exists( $this, $method ) ) {
-                        $this->$method();
-                    }
-                    ?>
-                    <?php submit_button(); ?>
-                </form>
-                <?php
-            }
-            ?>
+                <?php submit_button(); ?>
+            </form>
         </div>
-        <?php
-    }
-
-    private function render_refresh_button( $tab ) {
-        ?>
-        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-bottom:15px;">
-            <input type="hidden" name="action" value="fotozlecenia_refresh_cache">
-            <input type="hidden" name="fotozlecenia_tab" value="<?php echo esc_attr( $tab ); ?>">
-            <?php wp_nonce_field( 'fotozlecenia_refresh_cache' ); ?>
-            <button type="submit" class="button">🔄 <?php _e( 'Odśwież z WooCommerce', 'fotozlecenia' ); ?></button>
-        </form>
         <?php
     }
 
@@ -567,127 +522,26 @@ class FotoZlecenia_Settings {
         <?php
     }
 
-    private function render_tab_banks() {
-        $banks = get_option( 'fotozlecenia_settings_banks', array() );
-        ?>
-        <p class="description"><?php _e( 'Banki używane do przyjmowania wpłat. Jedna pozycja na wiersz.', 'fotozlecenia' ); ?></p>
-        <table class="form-table">
-            <tr><th><label for="banks_list"><?php _e( 'Banki', 'fotozlecenia' ); ?></label></th>
-                <td><textarea class="large-text code" rows="6" id="banks_list" name="banks_list"><?php echo esc_textarea( implode( "\n", $banks ) ); ?></textarea></td></tr>
-        </table>
-        <?php
-    }
-
-    private function render_tab_seasons() {
-        $seasons = FotoZlecenia_WC_Inspector::get_seasons();
-        ?>
-        <div class="notice notice-info inline" style="padding:10px;margin:0 0 15px;">
-            <p><strong><?php _e( '🤖 Tryb automatyczny', 'fotozlecenia' ); ?></strong></p>
-            <p><?php _e( 'Sezony są <strong>auto-wykrywane z kategorii produktów WC</strong>. Każda kategoria 2. poziomu (pod rokiem) zawierająca słowo "Wiosenna" / "Zimowa" / "Letnia" / "Jesienna" → sezon. Nic nie wpisujesz, NIC nie konfigurujesz.', 'fotozlecenia' ); ?></p>
-            <p><?php _e( 'Cache 1h. Jeśli dodałeś świeży sezon w WC i nie widać — kliknij Odśwież.', 'fotozlecenia' ); ?></p>
-        </div>
-
-        <?php $this->render_refresh_button( 'seasons' ); ?>
-
-        <?php if ( empty( $seasons ) ) : ?>
-            <p><em><?php _e( 'Nie wykryto sezonów. Sprawdź czy w WC kategorii produktów masz strukturę: Klient → Rok → Sezon (np. "Zielony i Niebieski Motylek → 2026 → Wiosenna").', 'fotozlecenia' ); ?></em></p>
-        <?php else : ?>
-            <table class="wp-list-table widefat striped">
-                <thead><tr>
-                    <th><?php _e( 'Sezon', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Rok', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Slug', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Produktów', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'WP term_id', 'fotozlecenia' ); ?></th>
-                </tr></thead>
-                <tbody>
-                <?php foreach ( $seasons as $s ) : ?>
-                    <tr>
-                        <td><strong><?php echo esc_html( $s['name'] ); ?></strong></td>
-                        <td><?php echo esc_html( $s['year'] ?: '—' ); ?></td>
-                        <td><code><?php echo esc_html( $s['slug'] ); ?></code></td>
-                        <td><?php echo number_format_i18n( $s['product_count'] ); ?></td>
-                        <td>
-                            <a href="<?php echo esc_url( admin_url( 'term.php?taxonomy=product_cat&tag_ID=' . $s['term_id'] ) ); ?>" target="_blank">#<?php echo esc_html( $s['term_id'] ); ?></a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        <?php endif; ?>
-        <?php
-    }
-
-    private function render_tab_facilities() {
-        $facilities = FotoZlecenia_WC_Inspector::get_facilities();
-        ?>
-        <div class="notice notice-info inline" style="padding:10px;margin:0 0 15px;">
-            <p><strong><?php _e( '🤖 Tryb automatyczny', 'fotozlecenia' ); ?></strong></p>
-            <p><?php _e( 'Placówki są <strong>auto-wykrywane z hierarchii kategorii produktów WC</strong>. Struktura:', 'fotozlecenia' ); ?></p>
-            <ul style="margin-left:20px;">
-                <li><strong><?php _e( 'Klient', 'fotozlecenia' ); ?></strong> — root (np. "Zielony i Niebieski Motylek")</li>
-                <li><strong><?php _e( 'Rok', 'fotozlecenia' ); ?></strong> — "2025", "2026"</li>
-                <li><strong><?php _e( 'Sezon', 'fotozlecenia' ); ?></strong> — "Wiosenna", "Zimowa"</li>
-                <li><strong><?php _e( 'Oddział', 'fotozlecenia' ); ?></strong> — "Bałtycka", "Mazowiecka", "Jasionka", "Zelwerowicza"</li>
-                <li><strong><?php _e( 'Typ grupy', 'fotozlecenia' ); ?></strong> — "Przedszkole", "Żłobek", "Rodzinne"</li>
-                <li><strong><?php _e( 'Grupa', 'fotozlecenia' ); ?></strong> — "3 Latki", "5 Latki" (opcjonalnie)</li>
-            </ul>
-        </div>
-
-        <?php $this->render_refresh_button( 'facilities' ); ?>
-
-        <?php if ( empty( $facilities ) ) : ?>
-            <p><em><?php _e( 'Nie wykryto placówek.', 'fotozlecenia' ); ?></em></p>
-        <?php else : ?>
-            <p>
-                <input type="search" id="pjo-facility-filter" class="regular-text" placeholder="<?php esc_attr_e( 'Filtruj…', 'fotozlecenia' ); ?>">
-                <span class="description"><?php printf( __( '%d placówek wykrytych', 'fotozlecenia' ), count( $facilities ) ); ?></span>
-            </p>
-            <table class="wp-list-table widefat striped" id="pjo-facility-table">
-                <thead><tr>
-                    <th><?php _e( 'Klient', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Rok', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Sezon', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Oddział', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Typ grupy', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Grupa', 'fotozlecenia' ); ?></th>
-                    <th><?php _e( 'Produktów', 'fotozlecenia' ); ?></th>
-                </tr></thead>
-                <tbody>
-                <?php foreach ( $facilities as $f ) : ?>
-                    <tr>
-                        <td><?php echo esc_html( $f['client'] ); ?></td>
-                        <td><?php echo esc_html( $f['year'] ); ?></td>
-                        <td><?php echo esc_html( $f['season'] ); ?></td>
-                        <td><strong><?php echo esc_html( $f['branch'] ); ?></strong></td>
-                        <td><?php echo esc_html( $f['group_type'] ); ?></td>
-                        <td><?php echo esc_html( $f['group_name'] ); ?></td>
-                        <td><?php echo number_format_i18n( $f['product_count'] ); ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-            <script>
-            document.getElementById('pjo-facility-filter').addEventListener('input', function(e) {
-                var q = e.target.value.toLowerCase();
-                document.querySelectorAll('#pjo-facility-table tbody tr').forEach(function(tr) {
-                    tr.style.display = tr.textContent.toLowerCase().indexOf(q) === -1 ? 'none' : '';
-                });
-            });
-            </script>
-        <?php endif; ?>
-        <?php
-    }
-
     private function render_tab_qnap() {
         $q = wp_parse_args( get_option( 'fotozlecenia_settings_qnap', array() ), array(
             'host' => '', 'port' => 443, 'use_ssl' => 1, 'verify_ssl' => 0, 'user' => '', 'share_path' => '', 'source_path' => '', 'print_build_path' => '/MójKadr/Druk', 'password_const' => '', 'password_encrypted' => '',
         ) );
         $has_stored_password = ! empty( $q['password_encrypted'] );
         $const_defined = $q['password_const'] && defined( $q['password_const'] );
+        $fp = FotoZlecenia_QNAP_Client::przez_fotopanel();
         ?>
+        <?php if ( ! $fp ) : ?>
         <p class="description"><?php _e( 'Dane dostępu do QNAP NAS (File Station API). Magazyn źródłowych zdjęć w <code>source_path</code>, foldery klientów w <code>share_path</code>.', 'fotozlecenia' ); ?></p>
+        <?php endif; ?>
         <table class="form-table">
+            <?php if ( $fp ) : ?>
+            <tr><th><?php _e( 'Połączenie', 'fotozlecenia' ); ?></th>
+                <td data-fz-nas-fotopanel>
+                    <?php _e( 'Host, konto i hasło NAS-a bierzemy z FotoPanelu — jedno miejsce dla wszystkich modułów:', 'fotozlecenia' ); ?>
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=fotopanel-nas' ) ); ?>"><?php _e( 'FotoPanel → Połączenie z NAS', 'fotozlecenia' ); ?></a>.
+                    <p class="description"><?php _e( 'Tu zostają tylko ścieżki na NAS-ie, formaty odbitek i numeracja wydruków.', 'fotozlecenia' ); ?></p>
+                </td></tr>
+            <?php else : ?>
             <tr><th><label for="qnap_host">Host (DDNS)</label></th>
                 <td><input type="text" class="regular-text" id="qnap_host" name="qnap_host" value="<?php echo esc_attr( $q['host'] ); ?>" placeholder="np. Margol123.myqnapcloud.com"></td></tr>
             <tr><th><?php _e( 'Protokół', 'fotozlecenia' ); ?></th>
@@ -713,12 +567,13 @@ class FotoZlecenia_Settings {
                         <?php endif; ?>
                     </p>
                 </td></tr>
+            <?php endif; ?>
             <tr><th><label for="qnap_share_path"><?php _e( 'Ścieżka folderów klientów', 'fotozlecenia' ); ?></label></th>
                 <td><input type="text" class="regular-text" id="qnap_share_path" name="qnap_share_path" value="<?php echo esc_attr( $q['share_path'] ); ?>"></td></tr>
             <tr><th><label for="qnap_source_path"><?php _e( 'Ścieżka magazynu zdjęć', 'fotozlecenia' ); ?></label></th>
                 <td><input type="text" class="regular-text" id="qnap_source_path" name="qnap_source_path" value="<?php echo esc_attr( $q['source_path'] ); ?>" placeholder="/SESJE/Zielony i Niebieski Motylek">
                     <button type="button" class="button" id="pjo-qnap-browse">📂 <?php _e( 'Przeglądaj', 'fotozlecenia' ); ?></button>
-                    <p class="description"><?php _e( 'Źródło — tu leżą oryginały sesji (Folder Builder szuka tu plików po nazwie produktu, rekurencyjnie po podfolderach lat/sezonów). To <strong>ścieżka File Station</strong> zaczynająca się od nazwy zasobu współdzielonego — np. dysk <code>M:\SESJE\Zielony i Niebieski Motylek</code> = <code>/SESJE/Zielony i Niebieski Motylek</code>. Bez ustawienia leci domyślne <code>/MójKadr/Sesje</code>. <strong>Najpierw zapisz hasło + przetestuj połączenie</strong>, potem „Przeglądaj" pokaże co NAS realnie widzi (klik w folder = wejdź głębiej).', 'fotozlecenia' ); ?></p>
+                    <p class="description"><?php _e( 'Źródło — tu leżą oryginały sesji (Folder Builder szuka tu plików po nazwie produktu, rekurencyjnie po podfolderach lat/sezonów). To <strong>ścieżka File Station</strong> zaczynająca się od nazwy zasobu współdzielonego — np. dysk <code>M:\SESJE\Zielony i Niebieski Motylek</code> = <code>/SESJE/Zielony i Niebieski Motylek</code>. Bez ustawienia leci domyślne <code>/MójKadr/Sesje</code>. „Przeglądaj" pokaże, co NAS realnie widzi (klik w folder = wejdź głębiej).', 'fotozlecenia' ); ?></p>
                     <div id="pjo-qnap-browse-result" style="margin-top:8px;"></div>
                 </td></tr>
             <tr><th><label for="qnap_print_build_path"><?php _e( 'Ścieżka budowania druku', 'fotozlecenia' ); ?></label></th>
@@ -736,6 +591,7 @@ class FotoZlecenia_Settings {
                     <span id="pjo-reset-counter-result" style="margin-left:8px;"></span>
                     <p class="description"><?php printf( __( 'Od jakiego numeru startuje końcówka numeru wydruku (np. %1$s → pierwszy wydruk „26ZiNMW%1$s"). Sam zapis numeru startowego podbija licznik tylko w górę. <strong>Reset</strong> zeruje licznik do numeru startowego i CZYŚCI historię wydruków (rekordy + stemple 🖨 na zamówieniach) — do użytku na testach.', 'fotozlecenia' ), esc_html( (string) FotoZlecenia_Print_Batch::get_start_number() ) ); ?></p>
                 </td></tr>
+            <?php if ( ! $fp ) : ?>
             <tr><th><label for="qnap_password_const"><?php _e( 'Stała PHP z hasłem (opcjonalnie)', 'fotozlecenia' ); ?></label></th>
                 <td>
                     <input type="text" class="regular-text" id="qnap_password_const" name="qnap_password_const" value="<?php echo esc_attr( $q['password_const'] ); ?>" placeholder="np. PJO_QNAP_PASSWORD">
@@ -754,10 +610,12 @@ class FotoZlecenia_Settings {
                     <span id="pjo-qnap-test-result" style="margin-left:10px;"></span>
                     <p class="description"><?php _e( 'Test używa AKTUALNYCH wartości z formularza (nie musisz zapisywać). Sprawdza login do File Station API.', 'fotozlecenia' ); ?></p>
                 </td></tr>
+            <?php endif; ?>
         </table>
 
         <script>
-        document.getElementById('pjo-qnap-test').addEventListener('click', function() {
+        var pjoTest = document.getElementById('pjo-qnap-test');
+        if (pjoTest) pjoTest.addEventListener('click', function() {
             var out = document.getElementById('pjo-qnap-test-result');
             out.innerHTML = '⏳ <?php echo esc_js( __( 'Łączę…', 'fotozlecenia' ) ); ?>';
             var fd = new FormData();

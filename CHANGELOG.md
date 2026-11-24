@@ -1,5 +1,29 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.3.0] — 2026-11-24 — Ustawienia bez dubli: NAS z FotoPanelu, bez banków, sezonów i placówek
+
+### Changed
+- **Połączenie z NAS-em przy FotoPanelu = jego „Połączenie z NAS”** (host, konto, hasło) — jedno miejsce dla wszystkich
+  modułów. Zakładka „QNAP” → „NAS i ścieżki”: przy FotoPanelu bez pól logowania i testu (link do FotoPanelu), zostają
+  ścieżki folderów klientów, magazynu zdjęć i budowania druku, formaty odbitek, numeracja wydruków. Dawne dane logowania
+  zostają w opcji nietknięte; bez FotoPanelu (sklep przed przełączeniem) — formularz jak dotąd.
+  Nieskonfigurowany NAS w FotoPanelu = komunikat „FotoPanel → Połączenie z NAS”, bez cichego powrotu do starego hasła.
+- Lista zamówień: kolumna **„Płatność”** = metoda płatności z zamówienia (ustawiana w kasie — FotoWybór → Kasa
+  i płatności) zamiast ręcznej listy banków; bank wpisany ręcznie przed 2.3.0 widać pod spodem.
+
+### Removed
+- Zakładki **Banki, Sezony, Placówki** i przycisk „Odśwież z WooCommerce” (sezony i placówki były tylko podglądem kategorii
+  produktów WooCommerce — w galeriach FotoPanelu produktów nie ma; filtry listy zamówień dalej je wykrywają same).
+- Ręczny wybór banku przy zamówieniu (akcja `bank`) i domyślna lista banków przy aktywacji.
+
+### Pomiar
+- `tests/run.php` 60 OK (`test-polaczenie-nas.php`), kontrole negatywne 21/21.
+- Staging `foto.`: klient NAS FotoZleceń loguje się kontem FotoPanelu i widzi magazyn `/MójKadr/SESJE`; E2E
+  `fotozlecenia-panel.e2e.js` Edge i Firefox po 43/43 (zakładki ustawień, NAS bez pól logowania, „Przeglądaj” magazyn
+  przez FotoPanel, kolumna „Płatność”). Kontrola negatywna E2E (FotoPanel „niewidoczny”) → 2 porażki.
+- E2E: odsiew szumu Firefoksa „Object” parowany z przerwanym `users/me` na końcu testu, nie w chwili błędu — zdarzenia
+  przychodzą w dowolnej kolejności.
+
 ## [2.2.0] — 2026-11-24 — moduł FotoPanelu: menu, licencja, aktualizacje
 
 ### Changed

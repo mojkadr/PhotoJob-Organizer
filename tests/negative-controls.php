@@ -5,6 +5,8 @@
 $repo  = getcwd();
 $php   = $argv[1] ?? 'php';
 $cases = array(
+	array( 'includes/class-pjo-qnap-client.php', "        if ( is_array( \$fp ) ) {\n            return array(\n                'host'       => trim(", "        if ( false ) {\n            return array(\n                'host'       => trim(", 'NAS: przy FotoPanelu FotoZlecenia dalej logują się własnymi danymi (dwa miejsca na hasło)' ),
+	array( 'includes/class-pjo-qnap-client.php', "                'password'   => (string) ( \$fp['password'] ?? '' ),", "                'password'   => '' !== (string) ( \$fp['password'] ?? '' ) ? (string) \$fp['password'] : (string) \$haslo_wlasne,", 'NAS: nieskonfigurowany FotoPanel po cichu zastąpiony starym hasłem FotoZleceń' ),
 	array( 'includes/class-fz-fotopanel.php', "            'file'         => (string) \$file, // Licencja i aktualizacje — jak FotoWybór.\n", '', 'Moduł: bez pliku wtyczki — FotoZlecenia bez licencji i aktualizacji FotoPanelu' ),
 	array( 'includes/class-fz-fotopanel.php', "return \$przyjety && \$widzi_fotopanel ? self::MENU : 'fotozlecenia';", "return \$przyjety ? self::MENU : 'fotozlecenia';", 'Moduł: pracownik recepcji wrzucony pod menu FotoPanelu, którego nie widzi' ),
 	array( 'includes/class-fz-fotopanel.php', "        if ( 'fotozlecenia-orders' === \$strona ) {\n            return self::STRONA;\n        }\n", '', 'Moduł: po filtrze zamówień żadna zakładka nie jest aktywna' ),

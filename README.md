@@ -16,6 +16,10 @@ sekcja „Kontrakt FotoWybór → FotoZlecenia”.
 ekrany przełączają zakładki, a licencję i aktualizacje daje klucz FotoPanelu (moduł `fotozlecenia` na serwerze
 aktualizacji). Bez FotoPanelu, i dla pracownika recepcji, który menu FotoPanelu nie widzi — własne menu jak dotąd.
 
+**Ustawienia (2.3.0):** Firma, NAS i ścieżki, Etykiety, Sklepy zewnętrzne. Przy FotoPanelu połączenie z NAS-em (host, konto,
+hasło) daje FotoPanel → Połączenie z NAS, a tu zostają ścieżki (foldery klientów, magazyn zdjęć, budowanie druku), formaty
+odbitek i numeracja wydruków. Lista zamówień pokazuje metodę płatności z zamówienia (kolumna „Płatność”).
+
 Wtyczka WordPress do organizacji zamówień fotograficznych, kompletacji zdjęć w struktury per zamówienie i generowania raportów księgowych. Zaprojektowana dla studia fotograficznego sprzedającego odbitki przez WooCommerce.
 
 ## Roadmapa modułów

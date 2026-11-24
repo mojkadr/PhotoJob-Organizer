@@ -174,9 +174,7 @@ class FotoZlecenia_Activator {
                 'address' => '',
             ) );
         }
-        if ( false === get_option( 'fotozlecenia_settings_banks' ) ) {
-            add_option( 'fotozlecenia_settings_banks', array( 'mBank', 'Revolut' ) );
-        }
+        // 2.3.0: lista banków (`fotozlecenia_settings_banks`) już nieużywana — metoda płatności idzie z zamówienia.
         // fotozlecenia_settings_seasons + fotozlecenia_settings_product_map USUNIĘTE w v1.3.0 —
         // auto-detect z product_cat / line items WC, nic do konfiguracji.
         // Cleanup starych opcji:
