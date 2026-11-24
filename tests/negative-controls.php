@@ -5,6 +5,10 @@
 $repo  = getcwd();
 $php   = $argv[1] ?? 'php';
 $cases = array(
+	array( 'includes/class-fz-fotopanel.php', "            'file'         => (string) \$file, // Licencja i aktualizacje — jak FotoWybór.\n", '', 'Moduł: bez pliku wtyczki — FotoZlecenia bez licencji i aktualizacji FotoPanelu' ),
+	array( 'includes/class-fz-fotopanel.php', "return \$przyjety && \$widzi_fotopanel ? self::MENU : 'fotozlecenia';", "return \$przyjety ? self::MENU : 'fotozlecenia';", 'Moduł: pracownik recepcji wrzucony pod menu FotoPanelu, którego nie widzi' ),
+	array( 'includes/class-fz-fotopanel.php', "        if ( 'fotozlecenia-orders' === \$strona ) {\n            return self::STRONA;\n        }\n", '', 'Moduł: po filtrze zamówień żadna zakładka nie jest aktywna' ),
+	array( 'includes/class-fz-fotopanel.php', "'fotozlecenia-galerie', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", "'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", 'Moduł: „Zamówienia z galerii” jako druga pozycja w menu FotoPanelu' ),
 	array( 'includes/class-pjo-duplicates.php', "\$email = strtolower( trim( (string) \$r['email'] ) );", "\$email = (string) \$r['email'];", 'Duble: „Anna@Example.com” i „anna@example.com” to różni klienci' ),
 	array( 'includes/class-pjo-duplicates.php', "            if ( \$name === '' ) {\n                \$name = self::normalize_name( \$r['company'] );\n            }\n", '', 'Duble: zamówienia firmy bez imienia i nazwiska nie łączą się' ),
 	array( 'includes/class-pjo-duplicates.php', "        \$name = preg_replace( '/\\s+/u', ' ', \$name );\n", '', 'Duble: „Anna  Nowak” (podwójna spacja z formularza) i „Anna Nowak” to różne osoby' ),

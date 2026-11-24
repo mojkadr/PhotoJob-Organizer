@@ -491,6 +491,7 @@ class FotoZlecenia_Settings {
         ?>
         <div class="wrap pjo-settings">
             <h1><?php _e( 'FotoZlecenia — Ustawienia', 'fotozlecenia' ); ?></h1>
+            <?php FotoZlecenia_FotoPanel::zakladki(); ?>
 
             <?php if ( ! empty( $_GET['updated'] ) ) : ?>
                 <div class="notice notice-success is-dismissible"><p><?php _e( 'Zapisano.', 'fotozlecenia' ); ?></p></div>

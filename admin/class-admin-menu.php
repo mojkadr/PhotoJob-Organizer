@@ -45,20 +45,26 @@ class FotoZlecenia_Admin_Menu {
         // Capability dla głównego menu — najniższy wspólny mianownik, żeby pracownik też widział menu FotoZlecenia.
         // Konkretne submenu są chronione własnymi capabilities.
         $menu_cap = current_user_can( 'fotozlecenia_manage_orders' ) ? 'fotozlecenia_manage_orders' : 'fotozlecenia_reception_check';
+        // 2.2.0: przy FotoPanelu podstrony wiszą pod jego menu (ukryte, prowadzą do nich zakładki); bez niego — własne menu.
+        $rodzic = FotoZlecenia_FotoPanel::rodzic();
 
-        add_menu_page(
-            __( 'FotoZlecenia', 'fotozlecenia' ),
-            __( 'FotoZlecenia', 'fotozlecenia' ),
-            $menu_cap,
-            'fotozlecenia',
-            array( $this, 'render_main_page' ),
-            'dashicons-camera',
-            56
-        );
+        if ( FotoZlecenia_FotoPanel::w_fotopanelu() ) {
+            add_submenu_page( $rodzic, __( 'FotoZlecenia', 'fotozlecenia' ), __( 'Przegląd', 'fotozlecenia' ), $menu_cap, 'fotozlecenia', array( $this, 'render_main_page' ) );
+        } else {
+            add_menu_page(
+                __( 'FotoZlecenia', 'fotozlecenia' ),
+                __( 'FotoZlecenia', 'fotozlecenia' ),
+                $menu_cap,
+                'fotozlecenia',
+                array( $this, 'render_main_page' ),
+                'dashicons-camera',
+                56
+            );
+        }
 
         // Zamówienia — Dashboard (Faza B)
         add_submenu_page(
-            'fotozlecenia',
+            $rodzic,
             __( 'Zamówienia', 'fotozlecenia' ),
             __( 'Zamówienia', 'fotozlecenia' ),
             current_user_can( 'fotozlecenia_manage_orders' ) ? 'fotozlecenia_manage_orders' : 'fotozlecenia_reception_check',
@@ -68,7 +74,7 @@ class FotoZlecenia_Admin_Menu {
 
         // Raport księgowy — tylko admin
         add_submenu_page(
-            'fotozlecenia',
+            $rodzic,
             __( 'Raport księgowy', 'fotozlecenia' ),
             __( 'Raport księgowy', 'fotozlecenia' ),
             'fotozlecenia_export_accounting',
@@ -78,7 +84,7 @@ class FotoZlecenia_Admin_Menu {
 
         // Ustawienia — tylko admin
         add_submenu_page(
-            'fotozlecenia',
+            $rodzic,
             __( 'Ustawienia', 'fotozlecenia' ),
             __( 'Ustawienia', 'fotozlecenia' ),
             'fotozlecenia_manage_settings',
@@ -88,7 +94,7 @@ class FotoZlecenia_Admin_Menu {
 
         // Zamień nazwę pierwszego submenu na "Przegląd"
         global $submenu;
-        if ( isset( $submenu['fotozlecenia'] ) ) {
+        if ( ! FotoZlecenia_FotoPanel::w_fotopanelu() && isset( $submenu['fotozlecenia'] ) ) {
             $submenu['fotozlecenia'][0][0] = __( 'Przegląd', 'fotozlecenia' );
         }
     }
@@ -101,6 +107,7 @@ class FotoZlecenia_Admin_Menu {
         ?>
         <div class="wrap">
             <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+            <?php FotoZlecenia_FotoPanel::zakladki(); ?>
 
             <?php if ( $is_worker ) : ?>
                 <div class="card">

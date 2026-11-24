@@ -34,7 +34,7 @@ class FotoZlecenia_Galerie_Page {
     }
 
     public function menu() {
-        add_submenu_page( 'fotozlecenia', __( 'Zamówienia z galerii', 'fotozlecenia' ), __( 'Zamówienia z galerii', 'fotozlecenia' ), self::CAP, self::SLUG, array( $this, 'render' ) );
+        add_submenu_page( FotoZlecenia_FotoPanel::rodzic(), __( 'Zamówienia z galerii', 'fotozlecenia' ), __( 'Zamówienia z galerii', 'fotozlecenia' ), self::CAP, self::SLUG, array( $this, 'render' ) );
     }
 
     private static function url( array $args = array() ) {
@@ -82,6 +82,7 @@ class FotoZlecenia_Galerie_Page {
             wp_die( esc_html__( 'Brak uprawnień.', 'fotozlecenia' ) );
         }
         echo '<div class="wrap" data-fz-galerie><h1>' . esc_html__( 'Zamówienia z galerii', 'fotozlecenia' ) . '</h1>';
+        FotoZlecenia_FotoPanel::zakladki();
         echo '<p class="description">Zamówienia rodziców z galerii FotoWyboru (FotoPanel). Opłacone zaznacz i zbuduj folder druku — trafią do tych samych paczek i pod te same nazwy plików co zamówienia ze sklepu.</p>';
         $stan  = sanitize_key( (string) ( $_GET['stan'] ?? 'all' ) );
         $stan  = isset( self::STANY[ $stan ] ) ? $stan : 'all';

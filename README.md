@@ -12,6 +12,10 @@ wyciąg z banku podpowiada wpłaty, „Potwierdź wpłatę” per zamówienie, z
 foldery i nazwy plików co zamówienia ze sklepu; kopia połączeniem FotoPanelu z NAS-em). Kontrakt: README FotoPanelu,
 sekcja „Kontrakt FotoWybór → FotoZlecenia”.
 
+**Moduł FotoPanelu (2.2.0):** przy włączonym FotoPanelu FotoZlecenia są pozycją w jego menu (jak FotoWybór i FotoDostęp),
+ekrany przełączają zakładki, a licencję i aktualizacje daje klucz FotoPanelu (moduł `fotozlecenia` na serwerze
+aktualizacji). Bez FotoPanelu, i dla pracownika recepcji, który menu FotoPanelu nie widzi — własne menu jak dotąd.
+
 Wtyczka WordPress do organizacji zamówień fotograficznych, kompletacji zdjęć w struktury per zamówienie i generowania raportów księgowych. Zaprojektowana dla studia fotograficznego sprzedającego odbitki przez WooCommerce.
 
 ## Roadmapa modułów

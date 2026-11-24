@@ -616,6 +616,7 @@ class FotoZlecenia_Orders_Dashboard {
             <h1><?php _e( 'Zamówienia', 'fotozlecenia' ); ?>
                 <span class="title-count"><?php echo number_format_i18n( $total ); ?></span>
             </h1>
+            <?php FotoZlecenia_FotoPanel::zakladki(); ?>
 
             <form method="get" id="pjo-filters">
                 <input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_SLUG ); ?>">

@@ -1,5 +1,27 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.2.0] — 2026-11-24 — moduł FotoPanelu: menu, licencja, aktualizacje
+
+### Changed
+- Przy włączonym FotoPanelu FotoZlecenia rejestrują się jako jego moduł (`fotopanel_register_modules`, API 1):
+  pozycja „FotoZlecenia” w menu FotoPanel i na liście „Zainstalowane moduły”, ekrany (Zamówienia, Zamówienia
+  z galerii, Raport księgowy, Ustawienia, Przegląd) przełączane zakładkami, menu FotoPanelu podświetla „FotoZlecenia”.
+  Adresy ekranów bez zmian (`admin.php?page=fotozlecenia-*`) — formularze, filtry i zakładki przeglądarki działają dalej.
+- **Licencja i aktualizacje na kluczu FotoPanelu** (pole `file` modułu → sprawdzacz aktualizacji rdzenia z kluczem,
+  serwer potwierdza moduł `fotozlecenia`) — jak FotoWybór.
+- Podstrony chowane w menu FotoPanelu dopiero w `admin_head`: usunięte w `admin_menu` tracą rodzica przy
+  sprawdzaniu dostępu i WordPress odmawia wejścia.
+- Własne menu FotoZleceń zostaje: bez FotoPanelu (sklep przed przełączeniem) i dla każdego, kto nie widzi menu
+  FotoPanelu (pracownik recepcji — rdzeń wymaga `manage_options`).
+
+### Pomiar
+- `tests/run.php` 55 OK (13 nowych w `test-fotopanel-modul.php`, w tym opis modułu przez prawdziwy walidator rejestru
+  FotoPanelu), kontrole negatywne 19/19.
+- Staging `foto.` (`tests/e2e/fotozlecenia-panel.e2e.js`), Edge i Firefox po 37/37: menu FotoPanel z jedną pozycją,
+  6 adresów ekranów z właściwą zakładką i podświetleniem, klik w zakładkę, filtr GET, lista modułów, telefon 390 px;
+  kierownik sklepu (bez `manage_options`) — własne menu, bez zakładek. Rdzeń zbudował sprawdzacz aktualizacji
+  `fotozlecenia` z kluczem licencji. Kontrola negatywna E2E: chowanie podstron w `admin_menu` → 403 na każdym ekranie.
+
 ## [2.1.0] — 2026-11-24 — Zamówienia z galerii FotoWyboru (plan FotoPanelu, etap 4 / U6)
 
 ### Added

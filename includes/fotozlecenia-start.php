@@ -112,6 +112,9 @@ class FotoZlecenia_Plugin {
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie-druk.php';
 
+        // Moduł FotoPanelu (2.2.0): menu, licencja i aktualizacje rdzenia.
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-fotopanel.php';
+
         if ( is_admin() ) {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-admin-menu.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-accounting-report-page.php';
@@ -125,6 +128,7 @@ class FotoZlecenia_Plugin {
      * Inicjalizuj hooki
      */
     private function init_hooks() {
+        FotoZlecenia_FotoPanel::boot();
         add_action( 'plugins_loaded', array( $this, 'check_requirements' ) );
         add_action( 'plugins_loaded', array( $this, 'init_admin_modules' ) );
         add_action( 'plugins_loaded', array( $this, 'maybe_upgrade_db' ) );
