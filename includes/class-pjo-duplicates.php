@@ -1,22 +1,22 @@
 <?php
 /**
- * PhotoJob_Duplicates — wykrywanie zamówień-dubli i grupy pakowania (Faza C #3).
+ * FotoZlecenia_Duplicates — wykrywanie zamówień-dubli i grupy pakowania (Faza C #3).
  *
  * Wykrywa zamówienia W REALIZACJI (nie zakończone/anulowane) dzielące ten sam
  * e-mail LUB imię i nazwisko → klastry. Pozwala połączyć je w GRUPĘ PAKOWANIA
  * (niedestrukcyjnie: zamówienia zostają osobno w WC, dostają wspólny pack_group),
  * żeby zdjęcia drukować i pakować razem do jednej koperty.
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Duplicates {
+class FotoZlecenia_Duplicates {
 
-    const CACHE_KEY = 'pjo_dup_clusters';
+    const CACHE_KEY = 'fotozlecenia_dup_clusters';
     const CACHE_TTL = 300; // 5 min
 
     /**
@@ -163,10 +163,10 @@ class PhotoJob_Duplicates {
      */
     public static function link_group( $order_ids ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $order_ids = array_values( array_unique( array_filter( array_map( 'absint', $order_ids ) ) ) );
         if ( count( $order_ids ) < 2 ) {
-            return new WP_Error( 'too_few', __( 'Podaj co najmniej 2 zamówienia do połączenia.', 'photojob-organizer' ) );
+            return new WP_Error( 'too_few', __( 'Podaj co najmniej 2 zamówienia do połączenia.', 'fotozlecenia' ) );
         }
 
         // Czy któreś już ma grupę?
@@ -200,14 +200,14 @@ class PhotoJob_Duplicates {
      */
     public static function group_members( $group ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $ids = $wpdb->get_col( $wpdb->prepare( "SELECT order_id FROM {$table} WHERE pack_group=%s", $group ) );
         return array_map( 'absint', $ids );
     }
 
     private static function upsert_meta( $order_id, $col, $value ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $exists = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$table} WHERE order_id=%d", $order_id ) );
         if ( $exists ) {
             $wpdb->update( $table, array( $col => $value ), array( 'order_id' => $order_id ) );

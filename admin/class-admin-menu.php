@@ -2,7 +2,7 @@
 /**
  * Klasa zarządzająca menu administracyjnym wtyczki
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 // Zabezpieczenie przed bezpośrednim dostępem
@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Klasa PhotoJob_Admin_Menu
+ * Klasa FotoZlecenia_Admin_Menu
  */
-class PhotoJob_Admin_Menu {
+class FotoZlecenia_Admin_Menu {
 
     /**
      * Instancja singletona
@@ -42,15 +42,15 @@ class PhotoJob_Admin_Menu {
      * Dodaj strony menu
      */
     public function add_menu_pages() {
-        // Capability dla głównego menu — najniższy wspólny mianownik, żeby pracownik też widział menu PhotoJob.
+        // Capability dla głównego menu — najniższy wspólny mianownik, żeby pracownik też widział menu FotoZlecenia.
         // Konkretne submenu są chronione własnymi capabilities.
-        $menu_cap = current_user_can( 'pjo_manage_orders' ) ? 'pjo_manage_orders' : 'pjo_reception_check';
+        $menu_cap = current_user_can( 'fotozlecenia_manage_orders' ) ? 'fotozlecenia_manage_orders' : 'fotozlecenia_reception_check';
 
         add_menu_page(
-            __( 'PhotoJob Organizer', 'photojob-organizer' ),
-            __( 'PhotoJob', 'photojob-organizer' ),
+            __( 'FotoZlecenia', 'fotozlecenia' ),
+            __( 'FotoZlecenia', 'fotozlecenia' ),
             $menu_cap,
-            'photojob-organizer',
+            'fotozlecenia',
             array( $this, 'render_main_page' ),
             'dashicons-camera',
             56
@@ -58,38 +58,38 @@ class PhotoJob_Admin_Menu {
 
         // Zamówienia — Dashboard (Faza B)
         add_submenu_page(
-            'photojob-organizer',
-            __( 'Zamówienia', 'photojob-organizer' ),
-            __( 'Zamówienia', 'photojob-organizer' ),
-            current_user_can( 'pjo_manage_orders' ) ? 'pjo_manage_orders' : 'pjo_reception_check',
-            PhotoJob_Orders_Dashboard::PAGE_SLUG,
-            array( PhotoJob_Orders_Dashboard::get_instance(), 'render_page' )
+            'fotozlecenia',
+            __( 'Zamówienia', 'fotozlecenia' ),
+            __( 'Zamówienia', 'fotozlecenia' ),
+            current_user_can( 'fotozlecenia_manage_orders' ) ? 'fotozlecenia_manage_orders' : 'fotozlecenia_reception_check',
+            FotoZlecenia_Orders_Dashboard::PAGE_SLUG,
+            array( FotoZlecenia_Orders_Dashboard::get_instance(), 'render_page' )
         );
 
         // Raport księgowy — tylko admin
         add_submenu_page(
-            'photojob-organizer',
-            __( 'Raport księgowy', 'photojob-organizer' ),
-            __( 'Raport księgowy', 'photojob-organizer' ),
-            'pjo_export_accounting',
-            'photojob-accounting-report',
+            'fotozlecenia',
+            __( 'Raport księgowy', 'fotozlecenia' ),
+            __( 'Raport księgowy', 'fotozlecenia' ),
+            'fotozlecenia_export_accounting',
+            'fotozlecenia-accounting-report',
             array( $this, 'render_accounting_report_page' )
         );
 
         // Ustawienia — tylko admin
         add_submenu_page(
-            'photojob-organizer',
-            __( 'Ustawienia', 'photojob-organizer' ),
-            __( 'Ustawienia', 'photojob-organizer' ),
-            'pjo_manage_settings',
-            PhotoJob_Settings::PAGE_SLUG,
-            array( PhotoJob_Settings::get_instance(), 'render_page' )
+            'fotozlecenia',
+            __( 'Ustawienia', 'fotozlecenia' ),
+            __( 'Ustawienia', 'fotozlecenia' ),
+            'fotozlecenia_manage_settings',
+            FotoZlecenia_Settings::PAGE_SLUG,
+            array( FotoZlecenia_Settings::get_instance(), 'render_page' )
         );
 
         // Zamień nazwę pierwszego submenu na "Przegląd"
         global $submenu;
-        if ( isset( $submenu['photojob-organizer'] ) ) {
-            $submenu['photojob-organizer'][0][0] = __( 'Przegląd', 'photojob-organizer' );
+        if ( isset( $submenu['fotozlecenia'] ) ) {
+            $submenu['fotozlecenia'][0][0] = __( 'Przegląd', 'fotozlecenia' );
         }
     }
 
@@ -97,98 +97,114 @@ class PhotoJob_Admin_Menu {
      * Renderuj główną stronę
      */
     public function render_main_page() {
-        $is_worker = PhotoJob_Roles::current_user_is_worker_only();
+        $is_worker = FotoZlecenia_Roles::current_user_is_worker_only();
         ?>
         <div class="wrap">
             <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 
             <?php if ( $is_worker ) : ?>
                 <div class="card">
-                    <h2><?php _e( 'Twoje moduły', 'photojob-organizer' ); ?></h2>
+                    <h2><?php _e( 'Twoje moduły', 'fotozlecenia' ); ?></h2>
                     <ul>
                         <li>
-                            <strong><?php _e( 'Przyjęcie odbitek', 'photojob-organizer' ); ?></strong> —
-                            <?php _e( 'Sprawdzanie zawartości paczek z laboratorium.', 'photojob-organizer' ); ?>
-                            <em><?php _e( '(dostępne od v1.2 — Faza D)', 'photojob-organizer' ); ?></em>
+                            <strong><?php _e( 'Przyjęcie odbitek', 'fotozlecenia' ); ?></strong> —
+                            <?php _e( 'Sprawdzanie zawartości paczek z laboratorium.', 'fotozlecenia' ); ?>
+                            <em><?php _e( '(dostępne od v1.2 — Faza D)', 'fotozlecenia' ); ?></em>
                         </li>
                         <li>
-                            <strong><?php _e( 'Etykiety na koperty', 'photojob-organizer' ); ?></strong> —
-                            <?php _e( 'Generowanie PDF arkuszy A4 z etykietami.', 'photojob-organizer' ); ?>
-                            <em><?php _e( '(dostępne od v1.2 — Faza D)', 'photojob-organizer' ); ?></em>
+                            <strong><?php _e( 'Etykiety na koperty', 'fotozlecenia' ); ?></strong> —
+                            <?php _e( 'Generowanie PDF arkuszy A4 z etykietami.', 'fotozlecenia' ); ?>
+                            <em><?php _e( '(dostępne od v1.2 — Faza D)', 'fotozlecenia' ); ?></em>
                         </li>
                     </ul>
                 </div>
             <?php else : ?>
                 <div class="card">
-                    <h2><?php _e( 'Witaj w PhotoJob Organizer', 'photojob-organizer' ); ?></h2>
-                    <p><?php _e( 'Narzędzie do organizacji zamówień fotograficznych, kompletacji zdjęć i raportów księgowych.', 'photojob-organizer' ); ?></p>
+                    <h2><?php _e( 'Witaj w FotoZlecenia', 'fotozlecenia' ); ?></h2>
+                    <p><?php _e( 'Narzędzie do organizacji zamówień fotograficznych, kompletacji zdjęć i raportów księgowych.', 'fotozlecenia' ); ?></p>
 
-                    <h3><?php _e( 'Dostępne moduły:', 'photojob-organizer' ); ?></h3>
+                    <h3><?php _e( 'Dostępne moduły:', 'fotozlecenia' ); ?></h3>
                     <ul>
-                        <?php if ( current_user_can( 'pjo_export_accounting' ) ) : ?>
+                        <?php if ( current_user_can( 'fotozlecenia_export_accounting' ) ) : ?>
                         <li>
-                            <strong><?php _e( 'Raport księgowy', 'photojob-organizer' ); ?></strong> —
-                            <?php _e( 'Generuj zestawienia transakcji dla księgowej z wybranego zakresu dat.', 'photojob-organizer' ); ?>
-                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=photojob-accounting-report' ) ); ?>" class="button">
-                                <?php _e( 'Otwórz', 'photojob-organizer' ); ?>
+                            <strong><?php _e( 'Raport księgowy', 'fotozlecenia' ); ?></strong> —
+                            <?php _e( 'Generuj zestawienia transakcji dla księgowej z wybranego zakresu dat.', 'fotozlecenia' ); ?>
+                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=fotozlecenia-accounting-report' ) ); ?>" class="button">
+                                <?php _e( 'Otwórz', 'fotozlecenia' ); ?>
                             </a>
                         </li>
                         <?php endif; ?>
-                        <?php if ( current_user_can( 'pjo_manage_settings' ) ) : ?>
+                        <?php if ( current_user_can( 'fotozlecenia_manage_settings' ) ) : ?>
                         <li>
-                            <strong><?php _e( 'Ustawienia', 'photojob-organizer' ); ?></strong> —
-                            <?php _e( 'Firma, NIP, banki, sezony, mapowanie produktów, QNAP, etykiety, sklepy zewnętrzne.', 'photojob-organizer' ); ?>
-                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . PhotoJob_Settings::PAGE_SLUG ) ); ?>" class="button">
-                                <?php _e( 'Otwórz', 'photojob-organizer' ); ?>
+                            <strong><?php _e( 'Ustawienia', 'fotozlecenia' ); ?></strong> —
+                            <?php _e( 'Firma, NIP, banki, sezony, mapowanie produktów, QNAP, etykiety, sklepy zewnętrzne.', 'fotozlecenia' ); ?>
+                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . FotoZlecenia_Settings::PAGE_SLUG ) ); ?>" class="button">
+                                <?php _e( 'Otwórz', 'fotozlecenia' ); ?>
                             </a>
                         </li>
                         <?php endif; ?>
                     </ul>
 
-                    <h3><?php _e( 'W roadmapie (po Fazie A):', 'photojob-organizer' ); ?></h3>
+                    <h3><?php _e( 'W roadmapie (po Fazie A):', 'fotozlecenia' ); ?></h3>
                     <ul>
-                        <li><strong><?php _e( 'Faza B', 'photojob-organizer' ); ?></strong> — <?php _e( 'Dashboard zamówień (14 kolumn z Excela, filtry sezon/rok/status, inline edit)', 'photojob-organizer' ); ?></li>
-                        <li><strong><?php _e( 'Faza C', 'photojob-organizer' ); ?></strong> — <?php _e( 'Folder Builder QNAP (auto-kopiowanie z magazynu sesji, eliminacja ręcznego dopisywania prefiksów)', 'photojob-organizer' ); ?></li>
-                        <li><strong><?php _e( 'Faza D', 'photojob-organizer' ); ?></strong> — <?php _e( 'Reception Module + Etykiety na koperty', 'photojob-organizer' ); ?></li>
-                        <li><strong><?php _e( 'Faza F', 'photojob-organizer' ); ?></strong> — <?php _e( 'Print Export (ZIP+CSV dla nphoto, browser bot opcjonalnie)', 'photojob-organizer' ); ?></li>
+                        <li><strong><?php _e( 'Faza B', 'fotozlecenia' ); ?></strong> — <?php _e( 'Dashboard zamówień (14 kolumn z Excela, filtry sezon/rok/status, inline edit)', 'fotozlecenia' ); ?></li>
+                        <li><strong><?php _e( 'Faza C', 'fotozlecenia' ); ?></strong> — <?php _e( 'Folder Builder QNAP (auto-kopiowanie z magazynu sesji, eliminacja ręcznego dopisywania prefiksów)', 'fotozlecenia' ); ?></li>
+                        <li><strong><?php _e( 'Faza D', 'fotozlecenia' ); ?></strong> — <?php _e( 'Reception Module + Etykiety na koperty', 'fotozlecenia' ); ?></li>
+                        <li><strong><?php _e( 'Faza F', 'fotozlecenia' ); ?></strong> — <?php _e( 'Print Export (ZIP+CSV dla nphoto, browser bot opcjonalnie)', 'fotozlecenia' ); ?></li>
                     </ul>
                 </div>
 
                 <div class="card">
-                    <h3><?php _e( 'Status systemu', 'photojob-organizer' ); ?></h3>
+                    <h3><?php _e( 'Status systemu', 'fotozlecenia' ); ?></h3>
                     <ul>
                         <li>
                             <?php
                             if ( class_exists( 'WooCommerce' ) ) {
                                 echo '<span class="dashicons dashicons-yes-alt" style="color: green;"></span> ';
-                                _e( 'WooCommerce jest aktywne', 'photojob-organizer' );
+                                _e( 'WooCommerce jest aktywne', 'fotozlecenia' );
                             } else {
                                 echo '<span class="dashicons dashicons-dismiss" style="color: red;"></span> ';
-                                _e( 'WooCommerce nie jest aktywne', 'photojob-organizer' );
+                                _e( 'WooCommerce nie jest aktywne', 'fotozlecenia' );
                             }
                             ?>
                         </li>
                         <li>
                             <?php
-                            $db_version = get_option( PhotoJob_Activator::DB_VERSION_OPTION, '0' );
-                            if ( version_compare( $db_version, PhotoJob_Activator::DB_VERSION, '>=' ) ) {
+                            $db_version = get_option( FotoZlecenia_Activator::DB_VERSION_OPTION, '0' );
+                            if ( version_compare( $db_version, FotoZlecenia_Activator::DB_VERSION, '>=' ) ) {
                                 echo '<span class="dashicons dashicons-yes-alt" style="color: green;"></span> ';
-                                printf( esc_html__( 'Schema bazy danych: v%s', 'photojob-organizer' ), esc_html( $db_version ) );
+                                printf( esc_html__( 'Schema bazy danych: v%s', 'fotozlecenia' ), esc_html( $db_version ) );
                             } else {
                                 echo '<span class="dashicons dashicons-warning" style="color: orange;"></span> ';
-                                printf( esc_html__( 'Schema bazy danych: v%s (wymagana v%s)', 'photojob-organizer' ), esc_html( $db_version ), esc_html( PhotoJob_Activator::DB_VERSION ) );
+                                printf( esc_html__( 'Schema bazy danych: v%s (wymagana v%s)', 'fotozlecenia' ), esc_html( $db_version ), esc_html( FotoZlecenia_Activator::DB_VERSION ) );
+                            }
+                            ?>
+                        </li>
+                        <li data-fz-migracja>
+                            <?php
+                            $migracja = get_option( FotoZlecenia_Migration::DONE_OPTION );
+                            if ( is_array( $migracja ) ) {
+                                $wiersze = 0;
+                                foreach ( (array) $migracja['tabele'] as $wynik ) {
+                                    $wiersze += 0 === strpos( (string) $wynik, 'skopiowane ' ) ? (int) substr( (string) $wynik, 11 ) : 0;
+                                }
+                                echo '<span class="dashicons dashicons-yes-alt" style="color: green;"></span> ';
+                                printf( esc_html__( 'Dane z PhotoJob Organizer przeniesione %1$s: ustawień %2$d, wierszy tabel %3$d, kont pracowników %4$d.', 'fotozlecenia' ), esc_html( substr( (string) ( $migracja['kiedy'] ?? '' ), 0, 16 ) ), (int) $migracja['opcje'], $wiersze, (int) $migracja['pracownicy'] );
+                            } else {
+                                echo '<span class="dashicons dashicons-warning" style="color: orange;"></span> ';
+                                esc_html_e( 'Dane z PhotoJob Organizer jeszcze nie przeszły — wyłącz i włącz FotoZlecenia; jeśli komunikat zostaje, sprawdź log.', 'fotozlecenia' );
                             }
                             ?>
                         </li>
                         <li>
                             <?php
-                            $worker_exists = get_role( PhotoJob_Roles::WORKER_ROLE ) !== null;
+                            $worker_exists = get_role( FotoZlecenia_Roles::WORKER_ROLE ) !== null;
                             if ( $worker_exists ) {
                                 echo '<span class="dashicons dashicons-yes-alt" style="color: green;"></span> ';
-                                _e( 'Rola "Pracownik Foto" zarejestrowana', 'photojob-organizer' );
+                                _e( 'Rola "Pracownik Foto" zarejestrowana', 'fotozlecenia' );
                             } else {
                                 echo '<span class="dashicons dashicons-dismiss" style="color: red;"></span> ';
-                                _e( 'Rola "Pracownik Foto" NIE jest zarejestrowana (re-aktywuj wtyczkę)', 'photojob-organizer' );
+                                _e( 'Rola "Pracownik Foto" NIE jest zarejestrowana (re-aktywuj wtyczkę)', 'fotozlecenia' );
                             }
                             ?>
                         </li>
@@ -204,7 +220,7 @@ class PhotoJob_Admin_Menu {
      */
     public function render_accounting_report_page() {
         // Załaduj klasę strony raportu
-        $accounting_report = PhotoJob_Accounting_Report_Page::get_instance();
+        $accounting_report = FotoZlecenia_Accounting_Report_Page::get_instance();
         $accounting_report->render();
     }
 
@@ -213,24 +229,24 @@ class PhotoJob_Admin_Menu {
      */
     public function enqueue_admin_assets( $hook ) {
         // Sprawdź czy jesteśmy na stronie wtyczki
-        if ( strpos( $hook, 'photojob' ) === false ) {
+        if ( strpos( $hook, 'fotozlecenia' ) === false ) {
             return;
         }
 
         // Dodaj style
         wp_enqueue_style(
-            'photojob-admin-styles',
-            PHOTOJOB_PLUGIN_URL . 'admin/css/admin-styles.css',
+            'fotozlecenia-admin-styles',
+            FOTOZLECENIA_PLUGIN_URL . 'admin/css/admin-styles.css',
             array(),
-            PHOTOJOB_VERSION
+            FOTOZLECENIA_VERSION
         );
 
         // Dodaj skrypty
         wp_enqueue_script(
-            'photojob-admin-scripts',
-            PHOTOJOB_PLUGIN_URL . 'admin/js/admin-scripts.js',
+            'fotozlecenia-admin-scripts',
+            FOTOZLECENIA_PLUGIN_URL . 'admin/js/admin-scripts.js',
             array( 'jquery' ),
-            PHOTOJOB_VERSION,
+            FOTOZLECENIA_VERSION,
             true
         );
     }

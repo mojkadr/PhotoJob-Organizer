@@ -2,46 +2,54 @@
 /**
  * Aktywacja wtyczki — tworzenie tabel bazy danych i ról
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Activator {
+class FotoZlecenia_Activator {
 
-    const DB_VERSION = '1.5.0';
-    const DB_VERSION_OPTION = 'pjo_db_version';
+    const DB_VERSION = '2.0.0';
+    const DB_VERSION_OPTION = 'fotozlecenia_db_version';
 
+    /**
+     * Kolejność ma znaczenie: stary PhotoJob wyłączony → tabele → role → przeniesienie danych PhotoJoba (opcje, tabele,
+     * pracownicy) → ustawienia domyślne (dopiero po migracji, inaczej domyślne zajęłyby miejsce przenoszonych).
+     */
     public static function activate() {
         self::deactivate_old_versions();
         self::create_tables();
         self::register_roles();
+        FotoZlecenia_Migration::run();
         self::set_default_options();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
     /**
-     * Jeśli WP ma zarejestrowany OSOBNY folder ze starszą wersją wtyczki (np. `photojob-organizer-old`
-     * lub `photojob-organizer-2`), deaktywuj go żeby nie było kolizji nazw klas (PhotoJob_*).
+     * Wyłącz stary PhotoJob Organizer (ten sam kod pod starą nazwą) i każdą drugą kopię FotoZleceń w innym folderze
+     * (np. `fotozlecenia-2`) — dwie wtyczki robiłyby to samo na tych samych zamówieniach.
      */
     private static function deactivate_old_versions() {
         if ( ! function_exists( 'get_plugins' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
-        $current_basename = plugin_basename( PHOTOJOB_PLUGIN_DIR . 'photojob-organizer.php' );
-        $all = get_plugins();
-        foreach ( $all as $basename => $data ) {
-            if ( $basename === $current_basename ) {
-                continue;
-            }
-            $is_pjo = ( isset( $data['Name'] ) && stripos( $data['Name'], 'PhotoJob' ) !== false )
-                   || ( isset( $data['TextDomain'] ) && $data['TextDomain'] === 'photojob-organizer' );
-            if ( $is_pjo && is_plugin_active( $basename ) ) {
+        $current_basename = plugin_basename( FOTOZLECENIA_PLUGIN_DIR . 'fotozlecenia.php' );
+        foreach ( get_plugins() as $basename => $data ) {
+            if ( $basename !== $current_basename && self::is_same_family( $data ) && is_plugin_active( $basename ) ) {
                 deactivate_plugins( $basename, true );
             }
         }
+    }
+
+    /** Stary PhotoJob albo FotoZlecenia — po nazwie lub domenie tłumaczeń z nagłówka wtyczki (czysta logika). */
+    public static function is_same_family( array $header ) {
+        $name   = (string) ( $header['Name'] ?? '' );
+        $domain = (string) ( $header['TextDomain'] ?? '' );
+        return in_array( $domain, array( 'fotozlecenia', 'photojob-organizer' ), true )
+            || false !== stripos( $name, 'FotoZlecenia' )
+            || false !== stripos( $name, 'PhotoJob' );
     }
 
     private static function create_tables() {
@@ -50,7 +58,7 @@ class PhotoJob_Activator {
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-        $orders_meta = $wpdb->prefix . 'pjo_order_meta';
+        $orders_meta = $wpdb->prefix . 'fotozlecenia_order_meta';
         // production_status = legacy: etap produkcji usunięty z UI w 1.7.0 (powielał status WC);
         // kolumna zostaje w schemacie — dane historyczne nietracone, dbDelta nie dropuje kolumn.
         $sql_orders_meta = "CREATE TABLE {$orders_meta} (
@@ -78,7 +86,7 @@ class PhotoJob_Activator {
         dbDelta( $sql_orders_meta );
 
         // Wydruki (print batches) — Faza C #4. Numer 26ZiNMW1 globalnie unikalny.
-        $print_batches = $wpdb->prefix . 'pjo_print_batches';
+        $print_batches = $wpdb->prefix . 'fotozlecenia_print_batches';
         $sql_print_batches = "CREATE TABLE {$print_batches} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             number VARCHAR(64) NOT NULL,
@@ -97,11 +105,11 @@ class PhotoJob_Activator {
         ) {$charset_collate};";
         dbDelta( $sql_print_batches );
 
-        // pjo_facilities USUNIĘTE w v1.3.0 — placówki są auto-wykrywane
-        // z hierarchii product_cat przez PhotoJob_WC_Inspector::get_facilities().
+        // fotozlecenia_facilities USUNIĘTE w v1.3.0 — placówki są auto-wykrywane
+        // z hierarchii product_cat przez FotoZlecenia_WC_Inspector::get_facilities().
         // Stara tabela (jeśli istnieje z v1.2.0) zostaje — dane nie tracone, ale ignorowane.
 
-        $print_orders = $wpdb->prefix . 'pjo_print_orders';
+        $print_orders = $wpdb->prefix . 'fotozlecenia_print_orders';
         $sql_print_orders = "CREATE TABLE {$print_orders} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             order_id BIGINT(20) UNSIGNED NOT NULL,
@@ -119,7 +127,7 @@ class PhotoJob_Activator {
         ) {$charset_collate};";
         dbDelta( $sql_print_orders );
 
-        $reception_log = $wpdb->prefix . 'pjo_reception_log';
+        $reception_log = $wpdb->prefix . 'fotozlecenia_reception_log';
         $sql_reception = "CREATE TABLE {$reception_log} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             order_id BIGINT(20) UNSIGNED NOT NULL,
@@ -137,7 +145,7 @@ class PhotoJob_Activator {
         ) {$charset_collate};";
         dbDelta( $sql_reception );
 
-        $label_sheets = $wpdb->prefix . 'pjo_label_sheets';
+        $label_sheets = $wpdb->prefix . 'fotozlecenia_label_sheets';
         $sql_labels = "CREATE TABLE {$label_sheets} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             template VARCHAR(50) NOT NULL,
@@ -154,28 +162,28 @@ class PhotoJob_Activator {
     }
 
     private static function register_roles() {
-        PhotoJob_Roles::install();
+        FotoZlecenia_Roles::install();
     }
 
     private static function set_default_options() {
-        if ( false === get_option( 'pjo_settings_company' ) ) {
-            add_option( 'pjo_settings_company', array(
+        if ( false === get_option( 'fotozlecenia_settings_company' ) ) {
+            add_option( 'fotozlecenia_settings_company', array(
                 'name'    => get_bloginfo( 'name' ),
                 'nip'     => get_option( 'woocommerce_store_vat_number', '' ),
                 'regon'   => '',
                 'address' => '',
             ) );
         }
-        if ( false === get_option( 'pjo_settings_banks' ) ) {
-            add_option( 'pjo_settings_banks', array( 'mBank', 'Revolut' ) );
+        if ( false === get_option( 'fotozlecenia_settings_banks' ) ) {
+            add_option( 'fotozlecenia_settings_banks', array( 'mBank', 'Revolut' ) );
         }
-        // pjo_settings_seasons + pjo_settings_product_map USUNIĘTE w v1.3.0 —
+        // fotozlecenia_settings_seasons + fotozlecenia_settings_product_map USUNIĘTE w v1.3.0 —
         // auto-detect z product_cat / line items WC, nic do konfiguracji.
         // Cleanup starych opcji:
-        delete_option( 'pjo_settings_seasons' );
-        delete_option( 'pjo_settings_product_map' );
-        if ( false === get_option( 'pjo_settings_qnap' ) ) {
-            add_option( 'pjo_settings_qnap', array(
+        delete_option( 'fotozlecenia_settings_seasons' );
+        delete_option( 'fotozlecenia_settings_product_map' );
+        if ( false === get_option( 'fotozlecenia_settings_qnap' ) ) {
+            add_option( 'fotozlecenia_settings_qnap', array(
                 'host'             => '',
                 'port'             => 443,
                 'user'             => '',
@@ -185,14 +193,14 @@ class PhotoJob_Activator {
             ) );
         } else {
             // Migracja v1.5.0 (Faza C): dorzuć print_build_path jeśli brak.
-            $qnap = get_option( 'pjo_settings_qnap', array() );
+            $qnap = get_option( 'fotozlecenia_settings_qnap', array() );
             if ( ! isset( $qnap['print_build_path'] ) || $qnap['print_build_path'] === '' ) {
                 $qnap['print_build_path'] = '/MójKadr/Druk';
-                update_option( 'pjo_settings_qnap', $qnap );
+                update_option( 'fotozlecenia_settings_qnap', $qnap );
             }
         }
-        if ( false === get_option( 'pjo_settings_labels' ) ) {
-            add_option( 'pjo_settings_labels', array(
+        if ( false === get_option( 'fotozlecenia_settings_labels' ) ) {
+            add_option( 'fotozlecenia_settings_labels', array(
                 'template'        => 'avery-l7163',
                 'capacity'        => 14,
                 'sender_address'  => '',
@@ -209,7 +217,7 @@ class PhotoJob_Activator {
             ) );
         } else {
             // Migracja: dorzuć nowe pola jeśli istniejąca instalacja nie ma ich.
-            $labels = get_option( 'pjo_settings_labels', array() );
+            $labels = get_option( 'fotozlecenia_settings_labels', array() );
             $defaults = array(
                 'fields'           => array( 'name', 'address', 'order_no' ),
                 'graphic_url'      => '',
@@ -222,10 +230,10 @@ class PhotoJob_Activator {
                 'custom_text'      => '',
             );
             $labels = array_merge( $defaults, $labels );
-            update_option( 'pjo_settings_labels', $labels );
+            update_option( 'fotozlecenia_settings_labels', $labels );
         }
-        if ( false === get_option( 'pjo_settings_labs' ) ) {
-            add_option( 'pjo_settings_labs', array(
+        if ( false === get_option( 'fotozlecenia_settings_labs' ) ) {
+            add_option( 'fotozlecenia_settings_labs', array(
                 'nphoto' => array(
                     'enabled'    => 1,
                     'mode'       => 'export_zip',
@@ -234,10 +242,10 @@ class PhotoJob_Activator {
             ) );
         } else {
             // Migracja v1.2.0: usuwamy lookat ze stałych ustawień (user explicit: NIE używamy LookAt)
-            $labs = get_option( 'pjo_settings_labs', array() );
+            $labs = get_option( 'fotozlecenia_settings_labs', array() );
             if ( isset( $labs['lookat'] ) ) {
                 unset( $labs['lookat'] );
-                update_option( 'pjo_settings_labs', $labs );
+                update_option( 'fotozlecenia_settings_labs', $labs );
             }
         }
     }

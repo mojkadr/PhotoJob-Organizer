@@ -1,9 +1,9 @@
 <?php
 /**
- * PhotoJob_Orders_Dashboard — lista zamówień z kolumnami z Excela "Zestawienie zamówień"
+ * FotoZlecenia_Orders_Dashboard — lista zamówień z kolumnami z Excela "Zestawienie zamówień"
  *
  * Funkcje:
- *  - Lista zamówień WC z dodatkowymi polami z pjo_order_meta (bank, uwagi cached, FV)
+ *  - Lista zamówień WC z dodatkowymi polami z fotozlecenia_order_meta (bank, uwagi cached, FV)
  *  - Zamówienia spoza sklepu (ręczne, created_via=pjo-manual) — telefon/mail/osobiście
  *  - Filtry: zakres dat, status WC, FV, search
  *  - Inline edit (Status WC, Bank) — AJAX
@@ -12,16 +12,16 @@
  *  - Badge FV 🧾 + tooltip uwag klienta
  *  - Auto-detect sezon/placówka z kategorii produktów line items
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Orders_Dashboard {
+class FotoZlecenia_Orders_Dashboard {
 
-    const PAGE_SLUG = 'photojob-orders';
+    const PAGE_SLUG = 'fotozlecenia-orders';
     const PER_PAGE_DEFAULT = 30;
 
     private static $instance = null;
@@ -34,17 +34,17 @@ class PhotoJob_Orders_Dashboard {
     }
 
     private function __construct() {
-        add_action( 'wp_ajax_pjo_update_order_field', array( $this, 'ajax_update_order_field' ) );
-        add_action( 'wp_ajax_pjo_get_line_items', array( $this, 'ajax_get_line_items' ) );
-        add_action( 'wp_ajax_pjo_build_preview', array( $this, 'ajax_build_preview' ) );
-        add_action( 'wp_ajax_pjo_build_execute', array( $this, 'ajax_build_execute' ) );
-        add_action( 'wp_ajax_pjo_build_bulk', array( $this, 'ajax_build_bulk' ) );
-        add_action( 'wp_ajax_pjo_build_append', array( $this, 'ajax_build_append' ) );
-        add_action( 'wp_ajax_pjo_link_pack_group', array( $this, 'ajax_link_pack_group' ) );
-        add_action( 'wp_ajax_pjo_unlink_pack_group', array( $this, 'ajax_unlink_pack_group' ) );
-        add_action( 'wp_ajax_pjo_regrant_access', array( $this, 'ajax_regrant_access' ) );
-        add_action( 'wp_ajax_pjo_add_manual_order', array( $this, 'ajax_add_manual_order' ) );
-        add_action( 'wp_ajax_pjo_manual_browse', array( $this, 'ajax_manual_browse' ) );
+        add_action( 'wp_ajax_fotozlecenia_update_order_field', array( $this, 'ajax_update_order_field' ) );
+        add_action( 'wp_ajax_fotozlecenia_get_line_items', array( $this, 'ajax_get_line_items' ) );
+        add_action( 'wp_ajax_fotozlecenia_build_preview', array( $this, 'ajax_build_preview' ) );
+        add_action( 'wp_ajax_fotozlecenia_build_execute', array( $this, 'ajax_build_execute' ) );
+        add_action( 'wp_ajax_fotozlecenia_build_bulk', array( $this, 'ajax_build_bulk' ) );
+        add_action( 'wp_ajax_fotozlecenia_build_append', array( $this, 'ajax_build_append' ) );
+        add_action( 'wp_ajax_fotozlecenia_link_pack_group', array( $this, 'ajax_link_pack_group' ) );
+        add_action( 'wp_ajax_fotozlecenia_unlink_pack_group', array( $this, 'ajax_unlink_pack_group' ) );
+        add_action( 'wp_ajax_fotozlecenia_regrant_access', array( $this, 'ajax_regrant_access' ) );
+        add_action( 'wp_ajax_fotozlecenia_add_manual_order', array( $this, 'ajax_add_manual_order' ) );
+        add_action( 'wp_ajax_fotozlecenia_manual_browse', array( $this, 'ajax_manual_browse' ) );
     }
 
     /**
@@ -53,12 +53,12 @@ class PhotoJob_Orders_Dashboard {
      * do magazynu źródłowego (source_root) — nie da się wyjść wyżej po NAS-ie.
      */
     public function ajax_manual_browse() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
 
-        $root = PhotoJob_Folder_Builder::source_root();
+        $root = FotoZlecenia_Folder_Builder::source_root();
         $path = sanitize_text_field( wp_unslash( $_POST['path'] ?? '' ) );
         $path = '/' . trim( $path, '/' );
         // Bez wychodzenia poza magazyn: '..' i ścieżki spoza roota → root.
@@ -66,17 +66,17 @@ class PhotoJob_Orders_Dashboard {
             $path = $root;
         }
 
-        $qnap = new PhotoJob_QNAP_Client();
+        $qnap = new FotoZlecenia_QNAP_Client();
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany (Ustawienia → QNAP).', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany (Ustawienia → QNAP).', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
-            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'photojob-organizer' ) . $qnap->last_error ) );
+            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'fotozlecenia' ) . $qnap->last_error ) );
         }
         $items = $qnap->get_list( $path );
         $qnap->logout();
         if ( $items === false ) {
-            wp_send_json_error( array( 'message' => $qnap->last_error ?: __( 'Nie można wylistować ścieżki.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => $qnap->last_error ?: __( 'Nie można wylistować ścieżki.', 'fotozlecenia' ) ) );
         }
 
         $image_ext = array( 'jpg', 'jpeg', 'png', 'tif', 'tiff', 'webp', 'heic', 'avif', 'bmp' );
@@ -90,7 +90,7 @@ class PhotoJob_Orders_Dashboard {
             if ( ! empty( $it['isfolder'] ) ) {
                 $folders[] = $name;
             } else {
-                $ext = strtolower( PhotoJob_QNAP_Client::get_ext( $name ) );
+                $ext = strtolower( FotoZlecenia_QNAP_Client::get_ext( $name ) );
                 if ( in_array( $ext, $image_ext, true ) ) {
                     $files[] = $name;
                 }
@@ -114,12 +114,12 @@ class PhotoJob_Orders_Dashboard {
      * więc działa z całą resztą dashboardu: statusy, grupy pakowania, filtry, raporty.
      */
     public function ajax_add_manual_order() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         if ( ! function_exists( 'wc_create_order' ) ) {
-            wp_send_json_error( array( 'message' => __( 'WooCommerce nieaktywne.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'WooCommerce nieaktywne.', 'fotozlecenia' ) ) );
         }
 
         $name   = sanitize_text_field( wp_unslash( $_POST['client_name'] ?? '' ) );
@@ -130,10 +130,10 @@ class PhotoJob_Orders_Dashboard {
         $note   = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
 
         if ( $name === '' ) {
-            wp_send_json_error( array( 'message' => __( 'Podaj imię i nazwisko klienta.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Podaj imię i nazwisko klienta.', 'fotozlecenia' ) ) );
         }
         if ( $amount < 0 || $amount > 1000000 ) {
-            wp_send_json_error( array( 'message' => __( 'Nieprawidłowa kwota.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nieprawidłowa kwota.', 'fotozlecenia' ) ) );
         }
 
         $order = wc_create_order( array(
@@ -163,7 +163,7 @@ class PhotoJob_Orders_Dashboard {
         // Meta w konwencji WAPF ze sklepu → Folder Builder dopasuje plik źródłowy
         // po nazwie (bez rozszerzenia) i policzy ilość jak przy zamówieniach WWW.
         $added_items = 0;
-        $known_formats = PhotoJob_Folder_Builder::known_formats();
+        $known_formats = FotoZlecenia_Folder_Builder::known_formats();
         foreach ( (array) $items_in as $in ) {
             if ( ! is_array( $in ) ) {
                 continue;
@@ -175,7 +175,7 @@ class PhotoJob_Orders_Dashboard {
                 continue;
             }
             $item = new WC_Order_Item_Product();
-            $item->set_name( PhotoJob_QNAP_Client::strip_ext( $file ) );
+            $item->set_name( FotoZlecenia_QNAP_Client::strip_ext( $file ) );
             $item->set_quantity( $qty );
             // Celowo NIE przez __() — to odpowiednik etykiet pól WAPF w sklepie (dane, nie UI).
             $item->add_meta_data( 'Wydruk odbitki', $format );
@@ -191,19 +191,19 @@ class PhotoJob_Orders_Dashboard {
         $order->save();
         $order->add_order_note( sprintf(
             /* translators: %s = login użytkownika */
-            __( '[PJO] Zamówienie spoza sklepu dodane ręcznie przez %s.', 'photojob-organizer' ),
+            __( '[PJO] Zamówienie spoza sklepu dodane ręcznie przez %s.', 'fotozlecenia' ),
             wp_get_current_user()->user_login
         ) );
 
-        // Cache uwag + heurystyka FV do pjo_order_meta (ten sam mechanizm co dla zamówień WC).
-        if ( class_exists( 'PhotoJob_Organizer' ) ) {
-            PhotoJob_Organizer::get_instance()->sync_order_meta( $order->get_id() );
+        // Cache uwag + heurystyka FV do fotozlecenia_order_meta (ten sam mechanizm co dla zamówień WC).
+        if ( class_exists( 'FotoZlecenia_Plugin' ) ) {
+            FotoZlecenia_Plugin::get_instance()->sync_order_meta( $order->get_id() );
         }
 
         wp_send_json_success( array(
             'order_id' => $order->get_id(),
             'items'    => $added_items,
-            'message'  => sprintf( __( 'Dodano zamówienie #%d.', 'photojob-organizer' ), $order->get_id() ),
+            'message'  => sprintf( __( 'Dodano zamówienie #%d.', 'fotozlecenia' ), $order->get_id() ),
         ) );
     }
 
@@ -216,38 +216,38 @@ class PhotoJob_Orders_Dashboard {
      * (kasuje guard idempotency + ADA_Access_Processor::process → ponowny link do klienta).
      */
     public function ajax_regrant_access() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $order_id = absint( $_POST['order_id'] ?? 0 );
         if ( ! $order_id ) {
             wp_send_json_error( array( 'message' => 'Bad request' ) );
         }
         $order = wc_get_order( $order_id );
         if ( ! $order ) {
-            wp_send_json_error( array( 'message' => __( 'Nie znaleziono zamówienia.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nie znaleziono zamówienia.', 'fotozlecenia' ) ) );
         }
         if ( ! has_action( 'woocommerce_order_action_ada_force_reprocess' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Wtyczka Photo Access (re-grant) nie jest aktywna na tym WP.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Wtyczka Photo Access (re-grant) nie jest aktywna na tym WP.', 'fotozlecenia' ) ) );
         }
         @set_time_limit( 0 );
         ignore_user_abort( true );
         do_action( 'woocommerce_order_action_ada_force_reprocess', $order );
         wp_send_json_success( array(
-            'message' => sprintf( __( 'Photo Access: ponowne przyznanie dostępu odpalone dla #%d.', 'photojob-organizer' ), $order_id ),
+            'message' => sprintf( __( 'Photo Access: ponowne przyznanie dostępu odpalone dla #%d.', 'fotozlecenia' ), $order_id ),
         ) );
     }
 
     /** ============ GRUPY PAKOWANIA (#3) ============ */
 
     public function ajax_link_pack_group() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $ids = isset( $_POST['order_ids'] ) ? array_map( 'absint', (array) $_POST['order_ids'] ) : array();
-        $res = PhotoJob_Duplicates::link_group( $ids );
+        $res = FotoZlecenia_Duplicates::link_group( $ids );
         if ( is_wp_error( $res ) ) {
             wp_send_json_error( array( 'message' => $res->get_error_message() ) );
         }
@@ -255,15 +255,15 @@ class PhotoJob_Orders_Dashboard {
     }
 
     public function ajax_unlink_pack_group() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $order_id = absint( $_POST['order_id'] ?? 0 );
         if ( ! $order_id ) {
             wp_send_json_error( array( 'message' => 'Bad request' ) );
         }
-        PhotoJob_Duplicates::unlink( $order_id );
+        FotoZlecenia_Duplicates::unlink( $order_id );
         wp_send_json_success( array( 'order_id' => $order_id ) );
     }
 
@@ -273,41 +273,41 @@ class PhotoJob_Orders_Dashboard {
      * Dry-run: zbuduj plan druku i sprawdź dopasowanie plików źródłowych na QNAP.
      */
     public function ajax_build_preview() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $order_id = absint( $_POST['order_id'] ?? 0 );
         if ( ! $order_id ) {
             wp_send_json_error( array( 'message' => 'Bad request' ) );
         }
         @set_time_limit( 0 );
 
-        $qnap = new PhotoJob_QNAP_Client();
+        $qnap = new FotoZlecenia_QNAP_Client();
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany — uzupełnij host/użytkownika/hasło w Ustawienia → QNAP.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany — uzupełnij host/użytkownika/hasło w Ustawienia → QNAP.', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
-            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP nieudane: ', 'photojob-organizer' ) . $qnap->last_error ) );
+            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP nieudane: ', 'fotozlecenia' ) . $qnap->last_error ) );
         }
 
         // Wymuś świeży skan magazynu (np. po dodaniu nowych sesji) — czyści transient.
         if ( ! empty( $_POST['refresh'] ) ) {
-            $qnap->clear_source_index( PhotoJob_Folder_Builder::source_root() );
+            $qnap->clear_source_index( FotoZlecenia_Folder_Builder::source_root() );
         }
 
         // #3: jeśli zamówienie w grupie pakowania → podgląd całej grupy (jeden numer przy Wykonaj).
-        $member_ids = PhotoJob_Folder_Builder::pack_group_members( $order_id );
+        $member_ids = FotoZlecenia_Folder_Builder::pack_group_members( $order_id );
         $plans = array();
         foreach ( $member_ids as $mid ) {
-            $p = PhotoJob_Folder_Builder::build_plan( $mid, $qnap ); // bez numeru — nadawany przy execute
+            $p = FotoZlecenia_Folder_Builder::build_plan( $mid, $qnap ); // bez numeru — nadawany przy execute
             if ( ! is_wp_error( $p ) ) {
                 $plans[] = $p;
             }
         }
         $qnap->logout();
         if ( empty( $plans ) ) {
-            wp_send_json_error( array( 'message' => __( 'Nie udało się zbudować planu.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nie udało się zbudować planu.', 'fotozlecenia' ) ) );
         }
         wp_send_json_success( array(
             'is_group' => count( $member_ids ) > 1,
@@ -320,10 +320,10 @@ class PhotoJob_Orders_Dashboard {
      * Wykonaj plan: utwórz foldery + skopiuj + przemianuj pliki na QNAP.
      */
     public function ajax_build_execute() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $order_id = absint( $_POST['order_id'] ?? 0 );
         if ( ! $order_id ) {
             wp_send_json_error( array( 'message' => 'Bad request' ) );
@@ -331,15 +331,15 @@ class PhotoJob_Orders_Dashboard {
         @set_time_limit( 0 );
         ignore_user_abort( true );
 
-        $qnap = new PhotoJob_QNAP_Client();
+        $qnap = new FotoZlecenia_QNAP_Client();
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
-            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP nieudane: ', 'photojob-organizer' ) . $qnap->last_error ) );
+            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP nieudane: ', 'fotozlecenia' ) . $qnap->last_error ) );
         }
 
-        $result = PhotoJob_Folder_Builder::execute_plan( $order_id, $qnap );
+        $result = FotoZlecenia_Folder_Builder::execute_plan( $order_id, $qnap );
         $qnap->logout();
         if ( isset( $result['error'] ) ) {
             wp_send_json_error( array( 'message' => $result['error'] ) );
@@ -352,29 +352,29 @@ class PhotoJob_Orders_Dashboard {
      * (jeden folder akcji), pogrupowane po formacie odbitki. Jedno logowanie + jeden skan.
      */
     public function ajax_build_bulk() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $ids = isset( $_POST['order_ids'] ) ? array_map( 'absint', (array) $_POST['order_ids'] ) : array();
         $ids = array_values( array_unique( array_filter( $ids ) ) );
         if ( empty( $ids ) ) {
-            wp_send_json_error( array( 'message' => __( 'Nie zaznaczono zamówień.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nie zaznaczono zamówień.', 'fotozlecenia' ) ) );
         }
         @set_time_limit( 0 );
         ignore_user_abort( true );
 
-        $qnap = new PhotoJob_QNAP_Client();
+        $qnap = new FotoZlecenia_QNAP_Client();
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
-            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'photojob-organizer' ) . $qnap->last_error ) );
+            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'fotozlecenia' ) . $qnap->last_error ) );
         }
         // Pre-skan raz (cache) — build_plan każdego zlecenia użyje gotowego indeksu.
-        $qnap->index_source_files( PhotoJob_Folder_Builder::source_root() );
+        $qnap->index_source_files( FotoZlecenia_Folder_Builder::source_root() );
 
-        $res = PhotoJob_Folder_Builder::execute_bulk( $ids, $qnap );
+        $res = FotoZlecenia_Folder_Builder::execute_bulk( $ids, $qnap );
         $qnap->logout();
         if ( isset( $res['error'] ) ) {
             wp_send_json_error( array( 'message' => $res['error'] ) );
@@ -393,32 +393,32 @@ class PhotoJob_Orders_Dashboard {
      * Dopisanie zaznaczonych zamówień do JUŻ ISTNIEJĄCEGO folderu wydruku (numeru).
      */
     public function ajax_build_append() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $ids = isset( $_POST['order_ids'] ) ? array_map( 'absint', (array) $_POST['order_ids'] ) : array();
         $ids = array_values( array_unique( array_filter( $ids ) ) );
         $batch_number = sanitize_text_field( wp_unslash( $_POST['batch_number'] ?? '' ) );
         if ( empty( $ids ) ) {
-            wp_send_json_error( array( 'message' => __( 'Nie zaznaczono zamówień.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nie zaznaczono zamówień.', 'fotozlecenia' ) ) );
         }
         if ( $batch_number === '' ) {
-            wp_send_json_error( array( 'message' => __( 'Nie wybrano folderu wydruku.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Nie wybrano folderu wydruku.', 'fotozlecenia' ) ) );
         }
         @set_time_limit( 0 );
         ignore_user_abort( true );
 
-        $qnap = new PhotoJob_QNAP_Client();
+        $qnap = new FotoZlecenia_QNAP_Client();
         if ( ! $qnap->is_configured() ) {
-            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'photojob-organizer' ) ) );
+            wp_send_json_error( array( 'message' => __( 'QNAP nie jest skonfigurowany.', 'fotozlecenia' ) ) );
         }
         if ( ! $qnap->login() ) {
-            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'photojob-organizer' ) . $qnap->last_error ) );
+            wp_send_json_error( array( 'message' => __( 'Logowanie do QNAP: ', 'fotozlecenia' ) . $qnap->last_error ) );
         }
-        $qnap->index_source_files( PhotoJob_Folder_Builder::source_root() );
+        $qnap->index_source_files( FotoZlecenia_Folder_Builder::source_root() );
 
-        $res = PhotoJob_Folder_Builder::execute_into_batch( $ids, $batch_number, $qnap );
+        $res = FotoZlecenia_Folder_Builder::execute_into_batch( $ids, $batch_number, $qnap );
         $qnap->logout();
         if ( isset( $res['error'] ) ) {
             wp_send_json_error( array( 'message' => $res['error'] ) );
@@ -437,10 +437,10 @@ class PhotoJob_Orders_Dashboard {
     /** ============ AJAX ============ */
 
     public function ajax_update_order_field() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
-            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'photojob-organizer' ) ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Brak uprawnień.', 'fotozlecenia' ) ) );
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
 
         $order_id = absint( $_POST['order_id'] ?? 0 );
         $field    = sanitize_key( $_POST['field'] ?? '' );
@@ -454,7 +454,7 @@ class PhotoJob_Orders_Dashboard {
         }
 
         global $wpdb;
-        $meta_table = $wpdb->prefix . 'pjo_order_meta';
+        $meta_table = $wpdb->prefix . 'fotozlecenia_order_meta';
 
         switch ( $field ) {
             case 'status':
@@ -463,7 +463,7 @@ class PhotoJob_Orders_Dashboard {
                 if ( ! in_array( $new, $allowed, true ) ) {
                     wp_send_json_error( array( 'message' => 'Invalid status' ) );
                 }
-                $order->update_status( str_replace( 'wc-', '', $new ), __( '[PJO Dashboard]', 'photojob-organizer' ) );
+                $order->update_status( str_replace( 'wc-', '', $new ), __( '[PJO Dashboard]', 'fotozlecenia' ) );
                 wp_send_json_success( array( 'value' => $new, 'label' => wc_get_order_status_name( $new ) ) );
                 break;
 
@@ -484,10 +484,10 @@ class PhotoJob_Orders_Dashboard {
     }
 
     public function ajax_get_line_items() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) ) {
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) ) {
             wp_send_json_error();
         }
-        check_ajax_referer( 'pjo_dashboard', 'nonce' );
+        check_ajax_referer( 'fotozlecenia_dashboard', 'nonce' );
         $order_id = absint( $_POST['order_id'] ?? 0 );
         $order = wc_get_order( $order_id );
         if ( ! $order ) {
@@ -580,10 +580,10 @@ class PhotoJob_Orders_Dashboard {
     /** ============ RENDER ============ */
 
     public function render_page() {
-        if ( ! current_user_can( 'pjo_manage_orders' ) && ! current_user_can( 'pjo_reception_check' ) ) {
-            wp_die( __( 'Brak uprawnień.', 'photojob-organizer' ) );
+        if ( ! current_user_can( 'fotozlecenia_manage_orders' ) && ! current_user_can( 'fotozlecenia_reception_check' ) ) {
+            wp_die( __( 'Brak uprawnień.', 'fotozlecenia' ) );
         }
-        $is_worker = PhotoJob_Roles::current_user_is_worker_only();
+        $is_worker = FotoZlecenia_Roles::current_user_is_worker_only();
 
         // Filtry z $_GET
         $f = array(
@@ -603,32 +603,32 @@ class PhotoJob_Orders_Dashboard {
         $total = is_object( $page ) ? (int) $page->total : 0;
         $total_pages = max( 1, (int) ceil( $total / $f['per_page'] ) );
 
-        $banks = get_option( 'pjo_settings_banks', array() );
+        $banks = get_option( 'fotozlecenia_settings_banks', array() );
         $wc_statuses = wc_get_order_statuses();
         // Meta wszystkich zamówień strony JEDNYM zapytaniem (koniec z N+1 per wiersz).
         $metas = $this->fetch_page_meta( $orders );
         // #3: klastry dubli (mail/nazwisko) — tylko dla zarządzających.
-        $clusters = ( ! $is_worker && class_exists( 'PhotoJob_Duplicates' ) ) ? PhotoJob_Duplicates::get_clusters() : array();
+        $clusters = ( ! $is_worker && class_exists( 'FotoZlecenia_Duplicates' ) ) ? FotoZlecenia_Duplicates::get_clusters() : array();
         // #3: ułóż duble i grupy pakowania obok siebie (ułatwia pakowanie).
         $orders = $this->cluster_adjacent_orders( $orders, $clusters, $metas );
         ?>
         <div class="wrap pjo-dashboard">
-            <h1><?php _e( 'Zamówienia', 'photojob-organizer' ); ?>
+            <h1><?php _e( 'Zamówienia', 'fotozlecenia' ); ?>
                 <span class="title-count"><?php echo number_format_i18n( $total ); ?></span>
             </h1>
 
             <form method="get" id="pjo-filters">
                 <input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_SLUG ); ?>">
                 <div style="background:#fff;padding:12px;border:1px solid #c3c4c7;margin:15px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
-                    <label><strong><?php _e( 'Od:', 'photojob-organizer' ); ?></strong><br>
+                    <label><strong><?php _e( 'Od:', 'fotozlecenia' ); ?></strong><br>
                         <input type="date" name="date_from" value="<?php echo esc_attr( $f['date_from'] ); ?>">
                     </label>
-                    <label><strong><?php _e( 'Do:', 'photojob-organizer' ); ?></strong><br>
+                    <label><strong><?php _e( 'Do:', 'fotozlecenia' ); ?></strong><br>
                         <input type="date" name="date_to" value="<?php echo esc_attr( $f['date_to'] ); ?>">
                     </label>
-                    <label><strong><?php _e( 'Status WC:', 'photojob-organizer' ); ?></strong><br>
+                    <label><strong><?php _e( 'Status WC:', 'fotozlecenia' ); ?></strong><br>
                         <select name="status">
-                            <option value=""><?php _e( '— wszystkie —', 'photojob-organizer' ); ?></option>
+                            <option value=""><?php _e( '— wszystkie —', 'fotozlecenia' ); ?></option>
                             <?php foreach ( $wc_statuses as $key => $label ) : ?>
                                 <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $f['status'], $key ); ?>><?php echo esc_html( $label ); ?></option>
                             <?php endforeach; ?>
@@ -636,68 +636,68 @@ class PhotoJob_Orders_Dashboard {
                     </label>
                     <label><strong>FV:</strong><br>
                         <select name="wants_invoice">
-                            <option value=""><?php _e( '— wszystkie —', 'photojob-organizer' ); ?></option>
-                            <option value="1" <?php selected( $f['wants_invoice'], '1' ); ?>>🧾 <?php _e( 'Tak', 'photojob-organizer' ); ?></option>
-                            <option value="0" <?php selected( $f['wants_invoice'], '0' ); ?>><?php _e( 'Nie', 'photojob-organizer' ); ?></option>
+                            <option value=""><?php _e( '— wszystkie —', 'fotozlecenia' ); ?></option>
+                            <option value="1" <?php selected( $f['wants_invoice'], '1' ); ?>>🧾 <?php _e( 'Tak', 'fotozlecenia' ); ?></option>
+                            <option value="0" <?php selected( $f['wants_invoice'], '0' ); ?>><?php _e( 'Nie', 'fotozlecenia' ); ?></option>
                         </select>
                     </label>
-                    <label style="flex:1;min-width:200px;"><strong><?php _e( 'Szukaj:', 'photojob-organizer' ); ?></strong><br>
-                        <input type="search" name="search" value="<?php echo esc_attr( $f['search'] ); ?>" placeholder="<?php esc_attr_e( 'nr zam., klient, email…', 'photojob-organizer' ); ?>" style="width:100%;">
+                    <label style="flex:1;min-width:200px;"><strong><?php _e( 'Szukaj:', 'fotozlecenia' ); ?></strong><br>
+                        <input type="search" name="search" value="<?php echo esc_attr( $f['search'] ); ?>" placeholder="<?php esc_attr_e( 'nr zam., klient, email…', 'fotozlecenia' ); ?>" style="width:100%;">
                     </label>
-                    <label><strong><?php _e( '/strona:', 'photojob-organizer' ); ?></strong><br>
+                    <label><strong><?php _e( '/strona:', 'fotozlecenia' ); ?></strong><br>
                         <input type="number" name="per_page" value="<?php echo esc_attr( $f['per_page'] ); ?>" min="10" max="200" style="width:70px;">
                     </label>
                     <div>
-                        <button class="button button-primary"><?php _e( 'Filtruj', 'photojob-organizer' ); ?></button>
-                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ); ?>" class="button"><?php _e( 'Reset', 'photojob-organizer' ); ?></a>
+                        <button class="button button-primary"><?php _e( 'Filtruj', 'fotozlecenia' ); ?></button>
+                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ); ?>" class="button"><?php _e( 'Reset', 'fotozlecenia' ); ?></a>
                     </div>
                 </div>
             </form>
 
             <?php if ( ! $is_worker ) : ?>
             <div style="margin:8px 0;">
-                <button type="button" class="button" id="pjo-add-manual">➕ <?php _e( 'Dodaj zamówienie spoza sklepu', 'photojob-organizer' ); ?></button>
-                <span class="description" style="font-size:11px;margin-left:6px;"><?php _e( 'Telefon / mail / osobiście — trafia na listę jak każde inne, żeby nie zginęło przy pakowaniu.', 'photojob-organizer' ); ?></span>
+                <button type="button" class="button" id="pjo-add-manual">➕ <?php _e( 'Dodaj zamówienie spoza sklepu', 'fotozlecenia' ); ?></button>
+                <span class="description" style="font-size:11px;margin-left:6px;"><?php _e( 'Telefon / mail / osobiście — trafia na listę jak każde inne, żeby nie zginęło przy pakowaniu.', 'fotozlecenia' ); ?></span>
             </div>
             <div id="pjo-manual-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100001;align-items:center;justify-content:center;">
                 <div style="background:#fff;border-radius:6px;padding:20px 24px;width:620px;max-width:94vw;max-height:92vh;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.35);">
-                    <h2 style="margin:0 0 12px;">➕ <?php _e( 'Zamówienie spoza sklepu', 'photojob-organizer' ); ?></h2>
-                    <p style="margin:4px 0;"><label><strong><?php _e( 'Imię i nazwisko *', 'photojob-organizer' ); ?></strong><br>
+                    <h2 style="margin:0 0 12px;">➕ <?php _e( 'Zamówienie spoza sklepu', 'fotozlecenia' ); ?></h2>
+                    <p style="margin:4px 0;"><label><strong><?php _e( 'Imię i nazwisko *', 'fotozlecenia' ); ?></strong><br>
                         <input type="text" id="pjo-m-name" style="width:100%;"></label></p>
                     <div style="display:flex;gap:10px;">
-                        <p style="margin:4px 0;flex:1;"><label><?php _e( 'Email', 'photojob-organizer' ); ?><br>
+                        <p style="margin:4px 0;flex:1;"><label><?php _e( 'Email', 'fotozlecenia' ); ?><br>
                             <input type="email" id="pjo-m-email" style="width:100%;"></label></p>
-                        <p style="margin:4px 0;flex:1;"><label><?php _e( 'Telefon', 'photojob-organizer' ); ?><br>
+                        <p style="margin:4px 0;flex:1;"><label><?php _e( 'Telefon', 'fotozlecenia' ); ?><br>
                             <input type="text" id="pjo-m-phone" style="width:100%;"></label></p>
-                        <p style="margin:4px 0;"><label><?php _e( 'Kwota (zł)', 'photojob-organizer' ); ?><br>
+                        <p style="margin:4px 0;"><label><?php _e( 'Kwota (zł)', 'fotozlecenia' ); ?><br>
                             <input type="text" id="pjo-m-amount" placeholder="0" style="width:90px;"></label></p>
                     </div>
                     <div style="margin:8px 0 4px;">
-                        <strong><?php _e( 'Zdjęcia z magazynu (QNAP)', 'photojob-organizer' ); ?></strong>
-                        <span class="description" style="font-size:11px;"><?php _e( '— wejdź w folder sesji i dodaj zdjęcia; format+ilość ustawisz niżej.', 'photojob-organizer' ); ?></span>
+                        <strong><?php _e( 'Zdjęcia z magazynu (QNAP)', 'fotozlecenia' ); ?></strong>
+                        <span class="description" style="font-size:11px;"><?php _e( '— wejdź w folder sesji i dodaj zdjęcia; format+ilość ustawisz niżej.', 'fotozlecenia' ); ?></span>
                         <div style="border:1px solid #c3c4c7;border-radius:4px;margin-top:4px;">
                             <div id="pjo-m-crumb" style="padding:6px 10px;background:#f6f7f7;font-size:12px;border-bottom:1px solid #e0e0e0;"></div>
                             <div id="pjo-m-list" style="max-height:200px;overflow:auto;padding:4px 10px;font-size:12px;line-height:1.9;">⏳…</div>
                         </div>
                         <div id="pjo-m-selected" style="margin-top:8px;"></div>
                     </div>
-                    <p style="margin:4px 0;"><label><?php _e( 'Uwagi', 'photojob-organizer' ); ?><br>
+                    <p style="margin:4px 0;"><label><?php _e( 'Uwagi', 'fotozlecenia' ); ?><br>
                         <textarea id="pjo-m-note" rows="2" style="width:100%;"></textarea></label></p>
                     <p style="margin:14px 0 0;display:flex;gap:10px;align-items:center;">
-                        <button type="button" class="button button-primary" id="pjo-m-save"><?php _e( 'Dodaj zamówienie', 'photojob-organizer' ); ?></button>
-                        <button type="button" class="button" id="pjo-m-cancel"><?php _e( 'Anuluj', 'photojob-organizer' ); ?></button>
+                        <button type="button" class="button button-primary" id="pjo-m-save"><?php _e( 'Dodaj zamówienie', 'fotozlecenia' ); ?></button>
+                        <button type="button" class="button" id="pjo-m-cancel"><?php _e( 'Anuluj', 'fotozlecenia' ); ?></button>
                         <span id="pjo-m-result" style="font-size:12px;"></span>
                     </p>
                 </div>
             </div>
-            <?php $recent_batches = class_exists( 'PhotoJob_Print_Batch' ) ? PhotoJob_Print_Batch::recent( 25 ) : array(); ?>
+            <?php $recent_batches = class_exists( 'FotoZlecenia_Print_Batch' ) ? FotoZlecenia_Print_Batch::recent( 25 ) : array(); ?>
             <div id="pjo-pack-bar" style="display:none;background:#fff;border:1px solid #c3c4c7;padding:8px 12px;margin:10px 0;border-radius:4px;line-height:2;">
-                <strong><?php _e( 'Zaznaczone:', 'photojob-organizer' ); ?> <span id="pjo-pack-count">0</span></strong>
-                <button type="button" class="button button-primary" id="pjo-pack-build">🗂 <?php _e( 'Zbuduj NOWY folder druku', 'photojob-organizer' ); ?></button>
+                <strong><?php _e( 'Zaznaczone:', 'fotozlecenia' ); ?> <span id="pjo-pack-count">0</span></strong>
+                <button type="button" class="button button-primary" id="pjo-pack-build">🗂 <?php _e( 'Zbuduj NOWY folder druku', 'fotozlecenia' ); ?></button>
                 <span style="margin:0 4px;color:#aaa;">|</span>
-                <label><?php _e( 'albo dodaj do istniejącego:', 'photojob-organizer' ); ?>
+                <label><?php _e( 'albo dodaj do istniejącego:', 'fotozlecenia' ); ?>
                     <select id="pjo-append-batch" style="max-width:240px;">
-                        <option value=""><?php _e( '— wybierz folder —', 'photojob-organizer' ); ?></option>
+                        <option value=""><?php _e( '— wybierz folder —', 'fotozlecenia' ); ?></option>
                         <?php foreach ( $recent_batches as $b ) :
                             $bn = $b['number'];
                             $cnt = (int) $b['file_count'];
@@ -707,9 +707,9 @@ class PhotoJob_Orders_Dashboard {
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <button type="button" class="button" id="pjo-pack-append">➕ <?php _e( 'Dodaj', 'photojob-organizer' ); ?></button>
+                <button type="button" class="button" id="pjo-pack-append">➕ <?php _e( 'Dodaj', 'fotozlecenia' ); ?></button>
                 <span style="margin:0 4px;color:#aaa;">|</span>
-                <button type="button" class="button" id="pjo-pack-link">📦 <?php _e( 'Połącz w grupę pakowania', 'photojob-organizer' ); ?></button>
+                <button type="button" class="button" id="pjo-pack-link">📦 <?php _e( 'Połącz w grupę pakowania', 'fotozlecenia' ); ?></button>
                 <span id="pjo-pack-result" style="margin-left:8px;font-size:12px;"></span>
             </div>
             <?php endif; ?>
@@ -719,24 +719,24 @@ class PhotoJob_Orders_Dashboard {
             <table class="wp-list-table widefat striped pjo-orders-table">
                 <thead><tr>
                     <?php if ( ! $is_worker ) : ?>
-                        <th style="width:28px;"><input type="checkbox" id="pjo-select-all" title="<?php esc_attr_e( 'Zaznacz/odznacz wszystkie na stronie', 'photojob-organizer' ); ?>"></th>
+                        <th style="width:28px;"><input type="checkbox" id="pjo-select-all" title="<?php esc_attr_e( 'Zaznacz/odznacz wszystkie na stronie', 'fotozlecenia' ); ?>"></th>
                     <?php endif; ?>
                     <th style="width:30px;"></th>
-                    <th style="width:90px;"><?php _e( 'Data', 'photojob-organizer' ); ?></th>
-                    <th style="width:80px;"><?php _e( 'Nr', 'photojob-organizer' ); ?></th>
-                    <th><?php _e( 'Klient', 'photojob-organizer' ); ?></th>
+                    <th style="width:90px;"><?php _e( 'Data', 'fotozlecenia' ); ?></th>
+                    <th style="width:80px;"><?php _e( 'Nr', 'fotozlecenia' ); ?></th>
+                    <th><?php _e( 'Klient', 'fotozlecenia' ); ?></th>
                     <?php if ( ! $is_worker ) : ?>
-                        <th><?php _e( 'Email / Tel', 'photojob-organizer' ); ?></th>
-                        <th style="width:90px;"><?php _e( 'Kwota', 'photojob-organizer' ); ?></th>
-                        <th style="width:140px;"><?php _e( 'Status WC', 'photojob-organizer' ); ?></th>
-                        <th style="width:140px;"><?php _e( 'Bank', 'photojob-organizer' ); ?></th>
+                        <th><?php _e( 'Email / Tel', 'fotozlecenia' ); ?></th>
+                        <th style="width:90px;"><?php _e( 'Kwota', 'fotozlecenia' ); ?></th>
+                        <th style="width:140px;"><?php _e( 'Status WC', 'fotozlecenia' ); ?></th>
+                        <th style="width:140px;"><?php _e( 'Bank', 'fotozlecenia' ); ?></th>
                     <?php endif; ?>
-                    <th style="width:120px;"><?php _e( 'Uwagi / FV', 'photojob-organizer' ); ?></th>
-                    <th style="width:80px;"><?php _e( 'Akcje', 'photojob-organizer' ); ?></th>
+                    <th style="width:120px;"><?php _e( 'Uwagi / FV', 'fotozlecenia' ); ?></th>
+                    <th style="width:80px;"><?php _e( 'Akcje', 'fotozlecenia' ); ?></th>
                 </tr></thead>
                 <tbody>
                 <?php if ( empty( $orders ) ) : ?>
-                    <tr><td colspan="<?php echo $is_worker ? 6 : 11; ?>"><em><?php _e( 'Brak zamówień w wybranym zakresie.', 'photojob-organizer' ); ?></em></td></tr>
+                    <tr><td colspan="<?php echo $is_worker ? 6 : 11; ?>"><em><?php _e( 'Brak zamówień w wybranym zakresie.', 'fotozlecenia' ); ?></em></td></tr>
                 <?php else :
                     foreach ( $orders as $order ) :
                         $this->render_order_row( $order, $is_worker, $banks, $wc_statuses, $clusters, $metas );
@@ -802,7 +802,7 @@ class PhotoJob_Orders_Dashboard {
 
         <script>
         (function() {
-            var nonce = '<?php echo esc_js( wp_create_nonce( 'pjo_dashboard' ) ); ?>';
+            var nonce = '<?php echo esc_js( wp_create_nonce( 'fotozlecenia_dashboard' ) ); ?>';
             var ajaxUrl = '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>';
 
             // Expand line items
@@ -821,7 +821,7 @@ class PhotoJob_Orders_Dashboard {
                     if (content.getAttribute('data-loaded') === '1') return;
                     content.innerHTML = '⏳ Ładuję…';
                     var fd = new FormData();
-                    fd.append('action', 'pjo_get_line_items');
+                    fd.append('action', 'fotozlecenia_get_line_items');
                     fd.append('nonce', nonce);
                     fd.append('order_id', orderId);
                     fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
@@ -857,7 +857,7 @@ class PhotoJob_Orders_Dashboard {
                     var value = sel.value;
                     var origValue = sel.getAttribute('data-original') || '';
                     var fd = new FormData();
-                    fd.append('action', 'pjo_update_order_field');
+                    fd.append('action', 'fotozlecenia_update_order_field');
                     fd.append('nonce', nonce);
                     fd.append('order_id', orderId);
                     fd.append('field', field);
@@ -939,7 +939,7 @@ class PhotoJob_Orders_Dashboard {
                 var res = document.getElementById('pjo-pack-result');
                 packBuildBtn.disabled = true; res.textContent = '⏳ Buduję jeden folder akcji (jeden skan magazynu na całość)…';
                 var fd = new FormData();
-                fd.append('action', 'pjo_build_bulk');
+                fd.append('action', 'fotozlecenia_build_bulk');
                 fd.append('nonce', nonce);
                 ids.forEach(function(id){ fd.append('order_ids[]', id); });
                 fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -966,7 +966,7 @@ class PhotoJob_Orders_Dashboard {
                 var res = document.getElementById('pjo-pack-result');
                 packAppendBtn.disabled = true; res.textContent = '⏳ Dodaję do ' + batch + '…';
                 var fd = new FormData();
-                fd.append('action', 'pjo_build_append');
+                fd.append('action', 'fotozlecenia_build_append');
                 fd.append('nonce', nonce);
                 fd.append('batch_number', batch);
                 ids.forEach(function(id){ fd.append('order_ids[]', id); });
@@ -990,7 +990,7 @@ class PhotoJob_Orders_Dashboard {
                 var res = document.getElementById('pjo-pack-result');
                 packLinkBtn.disabled = true; res.textContent = '⏳…';
                 var fd = new FormData();
-                fd.append('action', 'pjo_link_pack_group');
+                fd.append('action', 'fotozlecenia_link_pack_group');
                 fd.append('nonce', nonce);
                 ids.forEach(function(id){ fd.append('order_ids[]', id); });
                 fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -1013,7 +1013,7 @@ class PhotoJob_Orders_Dashboard {
                 if (!oid) return;
                 if (!confirm('Rozłączyć zamówienie #' + oid + ' z grupy pakowania ' + b.getAttribute('data-group') + '?')) return;
                 var fd = new FormData();
-                fd.append('action', 'pjo_unlink_pack_group');
+                fd.append('action', 'fotozlecenia_unlink_pack_group');
                 fd.append('nonce', nonce);
                 fd.append('order_id', oid);
                 fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -1090,7 +1090,7 @@ class PhotoJob_Orders_Dashboard {
                     ? '⏳ Skanuję magazyn od nowa…'
                     : '⏳ Łączę z QNAP, indeksuję magazyn i buduję plan… (pierwszy raz może chwilę potrwać, potem z cache)';
                 var fd = new FormData();
-                fd.append('action', 'pjo_build_preview');
+                fd.append('action', 'fotozlecenia_build_preview');
                 fd.append('nonce', nonce);
                 fd.append('order_id', orderId);
                 if (refresh) fd.append('refresh', '1');
@@ -1145,7 +1145,7 @@ class PhotoJob_Orders_Dashboard {
                 var mCrumb = document.getElementById('pjo-m-crumb');
                 var mList = document.getElementById('pjo-m-list');
                 var mSelBox = document.getElementById('pjo-m-selected');
-                var mFormats = <?php echo wp_json_encode( array_values( PhotoJob_Folder_Builder::known_formats() ) ); ?>;
+                var mFormats = <?php echo wp_json_encode( array_values( FotoZlecenia_Folder_Builder::known_formats() ) ); ?>;
                 var mRoot = '', mPath = '', mLoaded = false;
                 var mSel = []; // [{file, dir, format, qty}]
 
@@ -1164,7 +1164,7 @@ class PhotoJob_Orders_Dashboard {
                 function browse(path) {
                     mList.innerHTML = '⏳ Listuję…';
                     var fd = new FormData();
-                    fd.append('action', 'pjo_manual_browse');
+                    fd.append('action', 'fotozlecenia_manual_browse');
                     fd.append('nonce', nonce);
                     fd.append('path', path || '');
                     fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -1242,7 +1242,7 @@ class PhotoJob_Orders_Dashboard {
                     if (!name) { mRes.innerHTML = '<span class="pjo-st-error">Podaj imię i nazwisko.</span>'; return; }
                     mSave.disabled = true; mRes.textContent = '⏳ Dodaję…';
                     var fd = new FormData();
-                    fd.append('action', 'pjo_add_manual_order');
+                    fd.append('action', 'fotozlecenia_add_manual_order');
                     fd.append('nonce', nonce);
                     fd.append('client_name', name);
                     fd.append('client_email', document.getElementById('pjo-m-email').value.trim());
@@ -1270,7 +1270,7 @@ class PhotoJob_Orders_Dashboard {
                     var orig = btn.textContent;
                     btn.disabled = true; btn.textContent = '⏳';
                     var fd = new FormData();
-                    fd.append('action', 'pjo_regrant_access');
+                    fd.append('action', 'fotozlecenia_regrant_access');
                     fd.append('nonce', nonce);
                     fd.append('order_id', orderId);
                     fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -1295,7 +1295,7 @@ class PhotoJob_Orders_Dashboard {
                 var resultSpan = b.parentNode.querySelector('.pjo-build-exec-result');
                 b.disabled = true; b.textContent = '⏳ Kopiuję na QNAP…';
                 var fd = new FormData();
-                fd.append('action', 'pjo_build_execute');
+                fd.append('action', 'fotozlecenia_build_execute');
                 fd.append('nonce', nonce);
                 fd.append('order_id', orderId);
                 fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
@@ -1323,7 +1323,7 @@ class PhotoJob_Orders_Dashboard {
      *
      * @param WC_Order[] $orders
      * @param array      $clusters  mapa order_id => ['siblings'=>[...]]
-     * @param array      $metas     mapa order_id => wiersz pjo_order_meta (z fetch_page_meta)
+     * @param array      $metas     mapa order_id => wiersz fotozlecenia_order_meta (z fetch_page_meta)
      * @return WC_Order[]
      */
     private function cluster_adjacent_orders( $orders, $clusters, $metas = array() ) {
@@ -1377,7 +1377,7 @@ class PhotoJob_Orders_Dashboard {
     }
 
     /**
-     * Pobierz wiersze pjo_order_meta dla WSZYSTKICH zamówień strony jednym zapytaniem
+     * Pobierz wiersze fotozlecenia_order_meta dla WSZYSTKICH zamówień strony jednym zapytaniem
      * (zamiast SELECT per wiersz przy renderze).
      *
      * @param WC_Order[] $orders
@@ -1392,7 +1392,7 @@ class PhotoJob_Orders_Dashboard {
             $ids[] = $o->get_id();
         }
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
         $rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT * FROM {$table} WHERE order_id IN ({$placeholders})", $ids
@@ -1428,25 +1428,25 @@ class PhotoJob_Orders_Dashboard {
         ?>
         <tr class="status-<?php echo esc_attr( $status ); ?>">
             <?php if ( ! $is_worker ) : ?>
-                <td><input type="checkbox" class="pjo-pack-cb" value="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Zaznacz zamówienie (folder druku / grupa pakowania)', 'photojob-organizer' ); ?>"></td>
+                <td><input type="checkbox" class="pjo-pack-cb" value="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Zaznacz zamówienie (folder druku / grupa pakowania)', 'fotozlecenia' ); ?>"></td>
             <?php endif; ?>
-            <td><button class="pjo-expand-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Pokaż produkty zamówienia', 'photojob-organizer' ); ?>">+</button></td>
+            <td><button class="pjo-expand-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Pokaż produkty zamówienia', 'fotozlecenia' ); ?>">+</button></td>
             <td><?php echo esc_html( $date ); ?></td>
-            <td><a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-orders&action=edit&id=' . $oid ) ); ?>" target="_blank">#<?php echo esc_html( $oid ); ?></a></td>
+            <td><a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>" target="_blank">#<?php echo esc_html( $oid ); ?></a></td>
             <td>
                 <?php echo esc_html( $client ); ?>
                 <?php if ( $is_manual ) : ?>
-                    <span class="pjo-manual-badge" title="<?php esc_attr_e( 'Zamówienie dodane ręcznie (spoza sklepu WWW)', 'photojob-organizer' ); ?>">✍ <?php _e( 'spoza sklepu', 'photojob-organizer' ); ?></span>
+                    <span class="pjo-manual-badge" title="<?php esc_attr_e( 'Zamówienie dodane ręcznie (spoza sklepu WWW)', 'fotozlecenia' ); ?>">✍ <?php _e( 'spoza sklepu', 'fotozlecenia' ); ?></span>
                 <?php endif; ?>
                 <?php if ( $dup ) : ?>
                     <?php
                     $sib = array_map( function( $s ) { return '#' . $s; }, (array) $dup['siblings'] );
-                    $reason_lbl = strpos( $dup['reason'], 'email' ) !== false ? __( 'ten sam e-mail', 'photojob-organizer' ) : __( 'to samo nazwisko', 'photojob-organizer' );
+                    $reason_lbl = strpos( $dup['reason'], 'email' ) !== false ? __( 'ten sam e-mail', 'fotozlecenia' ) : __( 'to samo nazwisko', 'fotozlecenia' );
                     ?>
-                    <span class="pjo-dup-badge" title="<?php echo esc_attr( $reason_lbl . ': ' . implode( ', ', $sib ) ); ?>">👥 <?php _e( 'dubel', 'photojob-organizer' ); ?></span>
+                    <span class="pjo-dup-badge" title="<?php echo esc_attr( $reason_lbl . ': ' . implode( ', ', $sib ) ); ?>">👥 <?php _e( 'dubel', 'fotozlecenia' ); ?></span>
                 <?php endif; ?>
                 <?php if ( $pack_group ) : ?>
-                    <span class="pjo-pack-badge" data-group="<?php echo esc_attr( $pack_group ); ?>" title="<?php echo esc_attr( __( 'Grupa pakowania — kliknij, by rozłączyć', 'photojob-organizer' ) ); ?>">📦 <?php echo esc_html( $pack_group ); ?> ✕</span>
+                    <span class="pjo-pack-badge" data-group="<?php echo esc_attr( $pack_group ); ?>" title="<?php echo esc_attr( __( 'Grupa pakowania — kliknij, by rozłączyć', 'fotozlecenia' ) ); ?>">📦 <?php echo esc_html( $pack_group ); ?> ✕</span>
                 <?php endif; ?>
             </td>
             <?php if ( ! $is_worker ) : ?>
@@ -1468,7 +1468,7 @@ class PhotoJob_Orders_Dashboard {
                     $bank_display = $bank !== '' ? $bank : ( ! empty( $banks ) ? (string) reset( $banks ) : '' );
                     ?>
                     <select class="pjo-inline-edit" data-order="<?php echo esc_attr( $oid ); ?>" data-field="bank" data-original="<?php echo esc_attr( $bank ); ?>">
-                        <option value=""><?php _e( '— wybierz —', 'photojob-organizer' ); ?></option>
+                        <option value=""><?php _e( '— wybierz —', 'fotozlecenia' ); ?></option>
                         <?php foreach ( $banks as $b ) : ?>
                             <option value="<?php echo esc_attr( $b ); ?>" <?php selected( $bank_display, $b ); ?>><?php echo esc_html( $b ); ?></option>
                         <?php endforeach; ?>
@@ -1480,22 +1480,22 @@ class PhotoJob_Orders_Dashboard {
                     <span class="pjo-fv-badge" title="<?php echo esc_attr( $customer_note ); ?>">🧾 FV</span>
                 <?php endif; ?>
                 <?php if ( $customer_note && ! $wants_invoice ) : ?>
-                    <span class="pjo-note-badge" title="<?php echo esc_attr( $customer_note ); ?>">📝 <?php _e( 'uwagi', 'photojob-organizer' ); ?></span>
+                    <span class="pjo-note-badge" title="<?php echo esc_attr( $customer_note ); ?>">📝 <?php _e( 'uwagi', 'fotozlecenia' ); ?></span>
                 <?php elseif ( $customer_note && $wants_invoice ) : ?>
                     <span class="pjo-note-badge" title="<?php echo esc_attr( $customer_note ); ?>">📝</span>
                 <?php endif; ?>
             </td>
             <td style="white-space:nowrap;">
-                <a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-orders&action=edit&id=' . $oid ) ); ?>" target="_blank" class="button button-small" title="<?php esc_attr_e( 'Edytuj w WooCommerce', 'photojob-organizer' ); ?>">↗</a>
+                <a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>" target="_blank" class="button button-small" title="<?php esc_attr_e( 'Edytuj w WooCommerce', 'fotozlecenia' ); ?>">↗</a>
                 <?php if ( ! $is_worker ) : ?>
-                    <button class="button button-small pjo-build-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Podgląd planu druku (budowanie zbiorczo → jeden folder, u góry)', 'photojob-organizer' ); ?>">🗂</button>
-                    <button class="button button-small pjo-regrant-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Photo Access: wymuś ponowne przyznanie dostępu (ponowny link do klienta)', 'photojob-organizer' ); ?>">🔓</button>
+                    <button class="button button-small pjo-build-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Podgląd planu druku (budowanie zbiorczo → jeden folder, u góry)', 'fotozlecenia' ); ?>">🗂</button>
+                    <button class="button button-small pjo-regrant-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Photo Access: wymuś ponowne przyznanie dostępu (ponowny link do klienta)', 'fotozlecenia' ); ?>">🔓</button>
                 <?php endif; ?>
                 <?php if ( ! empty( $meta['qnap_folder_path'] ) ) : ?>
                     <span class="pjo-built-flag" title="<?php echo esc_attr( $meta['qnap_folder_path'] ); ?>">✅</span>
                 <?php endif; ?>
                 <?php if ( $print_batch ) : ?>
-                    <span class="pjo-batch-badge" title="<?php esc_attr_e( 'Numer wydruku (zamówione do druku)', 'photojob-organizer' ); ?>">🖨 <?php echo esc_html( $print_batch ); ?></span>
+                    <span class="pjo-batch-badge" title="<?php esc_attr_e( 'Numer wydruku (zamówione do druku)', 'fotozlecenia' ); ?>">🖨 <?php echo esc_html( $print_batch ); ?></span>
                 <?php endif; ?>
             </td>
         </tr>
@@ -1523,7 +1523,7 @@ class PhotoJob_Orders_Dashboard {
         ?>
         <div class="tablenav" style="margin:10px 0;">
             <div class="tablenav-pages">
-                <span class="displaying-num"><?php printf( __( '%d zamówień', 'photojob-organizer' ), $total ); ?></span>
+                <span class="displaying-num"><?php printf( __( '%d zamówień', 'fotozlecenia' ), $total ); ?></span>
                 <span class="pagination-links">
                     <?php
                     $pages_to_show = array( 1, $current - 1, $current, $current + 1, $total_pages );

@@ -8,7 +8,7 @@
  * tylko szuka KONKRETNYCH numerów zamówień (z raportu) jako tokenów w tekście
  * przelewu — dzięki temu kody pocztowe, IBAN-y i kwoty nie dają fałszywych trafień.
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  * @since   1.8.0
  */
 
@@ -18,9 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Klasa PJO_Bank_Statement
+ * Klasa FotoZlecenia_Bank_Statement
  */
-class PJO_Bank_Statement {
+class FotoZlecenia_Bank_Statement {
 
     /** Maksymalny rozmiar wgrywanego pliku (20 MB). */
     const MAX_FILE_SIZE = 20971520;
@@ -34,10 +34,10 @@ class PJO_Bank_Statement {
      */
     public static function parse_file( $path, $ext ) {
         if ( ! is_readable( $path ) ) {
-            return new WP_Error( 'pjo_bank_unreadable', __( 'Nie można odczytać wgranego pliku.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_unreadable', __( 'Nie można odczytać wgranego pliku.', 'fotozlecenia' ) );
         }
         if ( filesize( $path ) > self::MAX_FILE_SIZE ) {
-            return new WP_Error( 'pjo_bank_too_big', __( 'Plik wyciągu jest za duży (limit 20 MB).', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_too_big', __( 'Plik wyciągu jest za duży (limit 20 MB).', 'fotozlecenia' ) );
         }
 
         $ext = strtolower( $ext );
@@ -48,7 +48,7 @@ class PJO_Bank_Statement {
             return self::parse_csv( $path );
         }
 
-        return new WP_Error( 'pjo_bank_bad_type', __( 'Nieobsługiwany typ pliku. Dozwolone: PDF, CSV.', 'photojob-organizer' ) );
+        return new WP_Error( 'fotozlecenia_bank_bad_type', __( 'Nieobsługiwany typ pliku. Dozwolone: PDF, CSV.', 'fotozlecenia' ) );
     }
 
     /**
@@ -225,12 +225,12 @@ class PJO_Bank_Statement {
     private static function parse_pdf( $path ) {
         $raw = file_get_contents( $path );
         if ( $raw === false || strncmp( $raw, '%PDF', 4 ) !== 0 ) {
-            return new WP_Error( 'pjo_bank_not_pdf', __( 'To nie jest prawidłowy plik PDF.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_not_pdf', __( 'To nie jest prawidłowy plik PDF.', 'fotozlecenia' ) );
         }
 
         // Tablica obiektów: numer => ciało obiektu.
         if ( ! preg_match_all( '/(\d+)\s+0\s+obj(.*?)endobj/s', $raw, $obj_matches, PREG_SET_ORDER ) ) {
-            return new WP_Error( 'pjo_bank_pdf_empty', __( 'Nie znaleziono treści w PDF (możliwe: zaszyfrowany lub skanowany).', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_pdf_empty', __( 'Nie znaleziono treści w PDF (możliwe: zaszyfrowany lub skanowany).', 'fotozlecenia' ) );
         }
 
         $objects = array();
@@ -261,7 +261,7 @@ class PJO_Bank_Statement {
 
         $text = implode( "\n", $text_parts );
         if ( trim( $text ) === '' ) {
-            return new WP_Error( 'pjo_bank_pdf_notext', __( 'Nie udało się odczytać tekstu z PDF.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_pdf_notext', __( 'Nie udało się odczytać tekstu z PDF.', 'fotozlecenia' ) );
         }
 
         return self::segment_by_dates( $text );
@@ -465,7 +465,7 @@ class PJO_Bank_Statement {
     private static function parse_csv( $path ) {
         $raw = file_get_contents( $path );
         if ( $raw === false ) {
-            return new WP_Error( 'pjo_bank_csv_read', __( 'Nie można odczytać pliku CSV.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_csv_read', __( 'Nie można odczytać pliku CSV.', 'fotozlecenia' ) );
         }
 
         // Normalizuj kodowanie do UTF-8 (mBank eksportuje zwykle w CP1250).
@@ -509,7 +509,7 @@ class PJO_Bank_Statement {
         }
 
         if ( empty( $transactions ) ) {
-            return new WP_Error( 'pjo_bank_csv_empty', __( 'Nie znaleziono transakcji w pliku CSV.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_bank_csv_empty', __( 'Nie znaleziono transakcji w pliku CSV.', 'fotozlecenia' ) );
         }
 
         return $transactions;

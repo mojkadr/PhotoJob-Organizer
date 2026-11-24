@@ -2,7 +2,7 @@
 /**
  * Klasa eksportująca dane do formatu Excel
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 // Zabezpieczenie przed bezpośrednim dostępem
@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Klasa PhotoJob_Excel_Exporter
+ * Klasa FotoZlecenia_Excel_Exporter
  */
-class PhotoJob_Excel_Exporter {
+class FotoZlecenia_Excel_Exporter {
 
     /**
      * Instancja singletona
@@ -156,7 +156,7 @@ class PhotoJob_Excel_Exporter {
         // Utwórz plik Excel
         try {
             $xlsx = \Shuchkin\SimpleXLSXGen::fromArray( $data );
-            $xlsx->setAuthor( isset( $company_info['name'] ) ? $company_info['name'] : 'PhotoJob Organizer' );
+            $xlsx->setAuthor( isset( $company_info['name'] ) ? $company_info['name'] : 'FotoZlecenia' );
             $xlsx->setTitle( 'Zestawienie transakcji ' . $date_from . ' - ' . $date_to );
             $xlsx->download( $filename );
         } catch ( Exception $e ) {

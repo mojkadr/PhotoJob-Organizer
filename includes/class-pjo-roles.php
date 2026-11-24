@@ -1,50 +1,50 @@
 <?php
 /**
- * Role i capabilities PhotoJob Organizer
+ * Role i capabilities FotoZlecenia
  *
  * Capabilities:
- *  - pjo_view_finance       — widzi kwoty, raporty księgowe
- *  - pjo_export_accounting  — pobiera Excel księgowy
- *  - pjo_manage_settings    — Settings page
- *  - pjo_manage_orders      — edycja zamówień (status, ilość, adres)
- *  - pjo_reception_check    — moduł przyjęcia odbitek
- *  - pjo_print_labels       — moduł etykiet
+ *  - fotozlecenia_view_finance       — widzi kwoty, raporty księgowe
+ *  - fotozlecenia_export_accounting  — pobiera Excel księgowy
+ *  - fotozlecenia_manage_settings    — Settings page
+ *  - fotozlecenia_manage_orders      — edycja zamówień (status, ilość, adres)
+ *  - fotozlecenia_reception_check    — moduł przyjęcia odbitek
+ *  - fotozlecenia_print_labels       — moduł etykiet
  *
  * Role:
- *  - pjo_worker — TYLKO reception_check + print_labels (bez kwot, maili, adresów w widoku reception)
- *  - administrator + shop_manager dostają wszystkie pjo_* capabilities
+ *  - fotozlecenia_worker — TYLKO reception_check + print_labels (bez kwot, maili, adresów w widoku reception)
+ *  - administrator + shop_manager dostają wszystkie fotozlecenia_* capabilities
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Roles {
+class FotoZlecenia_Roles {
 
-    const WORKER_ROLE = 'pjo_worker';
+    const WORKER_ROLE = 'fotozlecenia_worker';
 
     const ADMIN_CAPS = array(
-        'pjo_view_finance',
-        'pjo_export_accounting',
-        'pjo_manage_settings',
-        'pjo_manage_orders',
-        'pjo_reception_check',
-        'pjo_print_labels',
+        'fotozlecenia_view_finance',
+        'fotozlecenia_export_accounting',
+        'fotozlecenia_manage_settings',
+        'fotozlecenia_manage_orders',
+        'fotozlecenia_reception_check',
+        'fotozlecenia_print_labels',
     );
 
     const WORKER_CAPS = array(
         'read'                 => true,
-        'pjo_reception_check'  => true,
-        'pjo_print_labels'     => true,
+        'fotozlecenia_reception_check'  => true,
+        'fotozlecenia_print_labels'     => true,
     );
 
     public static function install() {
         if ( ! get_role( self::WORKER_ROLE ) ) {
             add_role(
                 self::WORKER_ROLE,
-                __( 'Pracownik Foto', 'photojob-organizer' ),
+                __( 'Pracownik Foto', 'fotozlecenia' ),
                 self::WORKER_CAPS
             );
         } else {

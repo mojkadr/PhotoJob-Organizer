@@ -2,7 +2,7 @@
 /**
  * Klasa strony raportu księgowego
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 // Zabezpieczenie przed bezpośrednim dostępem
@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Klasa PhotoJob_Accounting_Report_Page
+ * Klasa FotoZlecenia_Accounting_Report_Page
  */
-class PhotoJob_Accounting_Report_Page {
+class FotoZlecenia_Accounting_Report_Page {
 
     /**
      * Instancja singletona
@@ -35,7 +35,7 @@ class PhotoJob_Accounting_Report_Page {
      */
     private function __construct() {
         // Użyj admin_post_ hook dla obsługi akcji POST
-        add_action( 'admin_post_photojob_export_accounting', array( $this, 'handle_export_request' ) );
+        add_action( 'admin_post_fotozlecenia_export_accounting', array( $this, 'handle_export_request' ) );
     }
 
     /**
@@ -43,15 +43,15 @@ class PhotoJob_Accounting_Report_Page {
      */
     public function handle_export_request() {
         // Weryfikacja nonce
-        if ( ! isset( $_POST['photojob_accounting_nonce'] ) ||
-             ! wp_verify_nonce( $_POST['photojob_accounting_nonce'], 'photojob_export_accounting' ) ) {
-            wp_die( __( 'Błąd weryfikacji bezpieczeństwa.', 'photojob-organizer' ) );
+        if ( ! isset( $_POST['fotozlecenia_accounting_nonce'] ) ||
+             ! wp_verify_nonce( $_POST['fotozlecenia_accounting_nonce'], 'fotozlecenia_export_accounting' ) ) {
+            wp_die( __( 'Błąd weryfikacji bezpieczeństwa.', 'fotozlecenia' ) );
         }
 
-        // Sprawdź uprawnienia (pjo_export_accounting nadane administratorowi + shop_manager przez aktywator;
+        // Sprawdź uprawnienia (fotozlecenia_export_accounting nadane administratorowi + shop_manager przez aktywator;
         // fallback na manage_woocommerce dla wstecznej kompatybilności z instalacjami < v1.1.0)
-        if ( ! current_user_can( 'pjo_export_accounting' ) && ! current_user_can( 'manage_woocommerce' ) ) {
-            wp_die( __( 'Nie masz uprawnień do wykonania tej akcji.', 'photojob-organizer' ) );
+        if ( ! current_user_can( 'fotozlecenia_export_accounting' ) && ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_die( __( 'Nie masz uprawnień do wykonania tej akcji.', 'fotozlecenia' ) );
         }
 
         // Pobierz daty z formularza
@@ -62,9 +62,9 @@ class PhotoJob_Accounting_Report_Page {
         // Walidacja dat
         if ( empty( $date_from ) ) {
             add_settings_error(
-                'photojob_accounting',
+                'fotozlecenia_accounting',
                 'missing_date_from',
-                __( 'Musisz podać datę początkową.', 'photojob-organizer' ),
+                __( 'Musisz podać datę początkową.', 'fotozlecenia' ),
                 'error'
             );
             return;
@@ -78,9 +78,9 @@ class PhotoJob_Accounting_Report_Page {
         // Sprawdź czy daty są w poprawnym formacie
         if ( ! $this->validate_date( $date_from ) || ! $this->validate_date( $date_to ) ) {
             add_settings_error(
-                'photojob_accounting',
+                'fotozlecenia_accounting',
                 'invalid_date',
-                __( 'Nieprawidłowy format daty.', 'photojob-organizer' ),
+                __( 'Nieprawidłowy format daty.', 'fotozlecenia' ),
                 'error'
             );
             return;
@@ -90,11 +90,11 @@ class PhotoJob_Accounting_Report_Page {
         $bank_transactions = $this->maybe_parse_bank_statement();
         if ( is_wp_error( $bank_transactions ) ) {
             add_settings_error(
-                'photojob_accounting',
+                'fotozlecenia_accounting',
                 'bank_parse_error',
                 sprintf(
                     /* translators: %s: komunikat błędu parsera wyciągu */
-                    __( 'Nie udało się przetworzyć wyciągu bankowego: %s', 'photojob-organizer' ),
+                    __( 'Nie udało się przetworzyć wyciągu bankowego: %s', 'fotozlecenia' ),
                     $bank_transactions->get_error_message()
                 ),
                 'error'
@@ -103,14 +103,14 @@ class PhotoJob_Accounting_Report_Page {
         }
 
         // Generuj dane tabeli
-        $generator = PhotoJob_Accounting_Table_Generator::get_instance();
+        $generator = FotoZlecenia_Accounting_Table_Generator::get_instance();
         $table_data = $generator->generate_table_data( $date_from, $date_to, $bank_transactions );
 
         // Pobierz informacje o firmie z ustawień WooCommerce
         $company_info = $this->get_company_info();
 
         // Eksportuj do wybranego formatu
-        $exporter = PhotoJob_Excel_Exporter::get_instance();
+        $exporter = FotoZlecenia_Excel_Exporter::get_instance();
 
         if ( $export_format === 'csv' ) {
             $exporter->export_to_csv( $table_data, $company_info );
@@ -128,7 +128,7 @@ class PhotoJob_Accounting_Report_Page {
      * @return array Informacje o firmie
      */
     private function get_company_info() {
-        $pjo = get_option( 'pjo_settings_company', array() );
+        $pjo = get_option( 'fotozlecenia_settings_company', array() );
         $name    = isset( $pjo['name'] )    && $pjo['name']    !== '' ? $pjo['name']    : '';
         $nip     = isset( $pjo['nip'] )     && $pjo['nip']     !== '' ? $pjo['nip']     : '';
         $regon   = isset( $pjo['regon'] )   && $pjo['regon']   !== '' ? $pjo['regon']   : '';
@@ -176,10 +176,10 @@ class PhotoJob_Accounting_Report_Page {
             return null;
         }
         if ( $file['error'] !== UPLOAD_ERR_OK ) {
-            return new WP_Error( 'pjo_upload_error', __( 'Błąd podczas wgrywania pliku.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_upload_error', __( 'Błąd podczas wgrywania pliku.', 'fotozlecenia' ) );
         }
         if ( empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
-            return new WP_Error( 'pjo_upload_invalid', __( 'Nieprawidłowy plik.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_upload_invalid', __( 'Nieprawidłowy plik.', 'fotozlecenia' ) );
         }
 
         // Walidacja typu po rozszerzeniu + rzeczywistym MIME (wp_check_filetype_and_ext).
@@ -190,10 +190,10 @@ class PhotoJob_Accounting_Report_Page {
         ) );
         $ext = $check['ext'] ? $check['ext'] : strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
         if ( ! in_array( $ext, array( 'pdf', 'csv', 'txt' ), true ) ) {
-            return new WP_Error( 'pjo_upload_type', __( 'Dozwolone formaty wyciągu: PDF lub CSV.', 'photojob-organizer' ) );
+            return new WP_Error( 'fotozlecenia_upload_type', __( 'Dozwolone formaty wyciągu: PDF lub CSV.', 'fotozlecenia' ) );
         }
 
-        return PJO_Bank_Statement::parse_file( $file['tmp_name'], $ext );
+        return FotoZlecenia_Bank_Statement::parse_file( $file['tmp_name'], $ext );
     }
 
     /**
@@ -214,23 +214,23 @@ class PhotoJob_Accounting_Report_Page {
     public function render() {
         ?>
         <div class="wrap">
-            <h1><?php _e( 'Raport księgowy', 'photojob-organizer' ); ?></h1>
+            <h1><?php _e( 'Raport księgowy', 'fotozlecenia' ); ?></h1>
 
-            <?php settings_errors( 'photojob_accounting' ); ?>
+            <?php settings_errors( 'fotozlecenia_accounting' ); ?>
 
             <div class="card">
-                <h2><?php _e( 'Generuj zestawienie transakcji', 'photojob-organizer' ); ?></h2>
-                <p><?php _e( 'Wybierz zakres dat, aby wygenerować raport księgowy z zamówień.', 'photojob-organizer' ); ?></p>
+                <h2><?php _e( 'Generuj zestawienie transakcji', 'fotozlecenia' ); ?></h2>
+                <p><?php _e( 'Wybierz zakres dat, aby wygenerować raport księgowy z zamówień.', 'fotozlecenia' ); ?></p>
 
                 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
-                    <input type="hidden" name="action" value="photojob_export_accounting">
-                    <?php wp_nonce_field( 'photojob_export_accounting', 'photojob_accounting_nonce' ); ?>
+                    <input type="hidden" name="action" value="fotozlecenia_export_accounting">
+                    <?php wp_nonce_field( 'fotozlecenia_export_accounting', 'fotozlecenia_accounting_nonce' ); ?>
 
                     <table class="form-table">
                         <tbody>
                             <tr>
                                 <th scope="row">
-                                    <label for="date_from"><?php _e( 'Data początkowa', 'photojob-organizer' ); ?></label>
+                                    <label for="date_from"><?php _e( 'Data początkowa', 'fotozlecenia' ); ?></label>
                                 </th>
                                 <td>
                                     <input
@@ -241,14 +241,14 @@ class PhotoJob_Accounting_Report_Page {
                                         required
                                     >
                                     <p class="description">
-                                        <?php _e( 'Data, od której mają być pobierane zamówienia (domyślnie: 01.12.2025)', 'photojob-organizer' ); ?>
+                                        <?php _e( 'Data, od której mają być pobierane zamówienia (domyślnie: 01.12.2025)', 'fotozlecenia' ); ?>
                                     </p>
                                 </td>
                             </tr>
 
                             <tr>
                                 <th scope="row">
-                                    <label for="date_to"><?php _e( 'Data końcowa', 'photojob-organizer' ); ?></label>
+                                    <label for="date_to"><?php _e( 'Data końcowa', 'fotozlecenia' ); ?></label>
                                 </th>
                                 <td>
                                     <input
@@ -258,14 +258,14 @@ class PhotoJob_Accounting_Report_Page {
                                         value="<?php echo esc_attr( isset( $_POST['date_to'] ) ? $_POST['date_to'] : current_time( 'Y-m-d' ) ); ?>"
                                     >
                                     <p class="description">
-                                        <?php _e( 'Data, do której mają być pobierane zamówienia (domyślnie: dzisiaj)', 'photojob-organizer' ); ?>
+                                        <?php _e( 'Data, do której mają być pobierane zamówienia (domyślnie: dzisiaj)', 'fotozlecenia' ); ?>
                                     </p>
                                 </td>
                             </tr>
 
                             <tr>
                                 <th scope="row">
-                                    <label for="bank_statement"><?php _e( 'Wyciąg bankowy', 'photojob-organizer' ); ?></label>
+                                    <label for="bank_statement"><?php _e( 'Wyciąg bankowy', 'fotozlecenia' ); ?></label>
                                 </th>
                                 <td>
                                     <input
@@ -275,22 +275,22 @@ class PhotoJob_Accounting_Report_Page {
                                         accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain"
                                     >
                                     <p class="description">
-                                        <?php _e( 'Opcjonalnie: wgraj wyciąg z banku (PDF lub CSV), aby dopisać do raportu kolumnę <strong>„Data wpłaty"</strong> — rzeczywistą datę zaksięgowania przelewu za każde zamówienie. Numery zamówień dopasowywane są automatycznie po treści przelewu.', 'photojob-organizer' ); ?>
+                                        <?php _e( 'Opcjonalnie: wgraj wyciąg z banku (PDF lub CSV), aby dopisać do raportu kolumnę <strong>„Data wpłaty"</strong> — rzeczywistą datę zaksięgowania przelewu za każde zamówienie. Numery zamówień dopasowywane są automatycznie po treści przelewu.', 'fotozlecenia' ); ?>
                                     </p>
                                 </td>
                             </tr>
 
                             <tr>
                                 <th scope="row">
-                                    <label for="export_format"><?php _e( 'Format eksportu', 'photojob-organizer' ); ?></label>
+                                    <label for="export_format"><?php _e( 'Format eksportu', 'fotozlecenia' ); ?></label>
                                 </th>
                                 <td>
                                     <select id="export_format" name="export_format">
-                                        <option value="xlsx"><?php _e( 'Excel (.xlsx)', 'photojob-organizer' ); ?></option>
-                                        <option value="csv"><?php _e( 'CSV (.csv)', 'photojob-organizer' ); ?></option>
+                                        <option value="xlsx"><?php _e( 'Excel (.xlsx)', 'fotozlecenia' ); ?></option>
+                                        <option value="csv"><?php _e( 'CSV (.csv)', 'fotozlecenia' ); ?></option>
                                     </select>
                                     <p class="description">
-                                        <?php _e( 'Wybierz format, w jakim chcesz pobrać raport', 'photojob-organizer' ); ?>
+                                        <?php _e( 'Wybierz format, w jakim chcesz pobrać raport', 'fotozlecenia' ); ?>
                                     </p>
                                 </td>
                             </tr>
@@ -298,35 +298,35 @@ class PhotoJob_Accounting_Report_Page {
                     </table>
 
                     <p class="submit">
-                        <button type="submit" name="photojob_export_accounting" class="button button-primary">
+                        <button type="submit" name="fotozlecenia_export_accounting" class="button button-primary">
                             <span class="dashicons dashicons-download" style="margin-top: 3px;"></span>
-                            <?php _e( 'Pobierz raport', 'photojob-organizer' ); ?>
+                            <?php _e( 'Pobierz raport', 'fotozlecenia' ); ?>
                         </button>
                     </p>
                 </form>
             </div>
 
             <div class="card">
-                <h3><?php _e( 'Informacje o raporcie', 'photojob-organizer' ); ?></h3>
-                <p><?php _e( 'Raport zawiera następujące kolumny:', 'photojob-organizer' ); ?></p>
+                <h3><?php _e( 'Informacje o raporcie', 'fotozlecenia' ); ?></h3>
+                <p><?php _e( 'Raport zawiera następujące kolumny:', 'fotozlecenia' ); ?></p>
                 <ul>
-                    <li><strong><?php _e( 'Data zakupu', 'photojob-organizer' ); ?></strong> - <?php _e( 'data złożenia zamówienia', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Nr zam.', 'photojob-organizer' ); ?></strong> - <?php _e( 'numer zamówienia w systemie', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Status', 'photojob-organizer' ); ?></strong> - <?php _e( 'aktualny status zamówienia', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Klient', 'photojob-organizer' ); ?></strong> - <?php _e( 'imię i nazwisko klienta', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Przychód netto [zł]', 'photojob-organizer' ); ?></strong> - <?php _e( 'wartość zamówienia bez podatku VAT', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Sposób płatności', 'photojob-organizer' ); ?></strong> - <?php _e( 'metoda płatności użyta w zamówieniu', 'photojob-organizer' ); ?></li>
-                    <li><strong><?php _e( 'Data wpłaty', 'photojob-organizer' ); ?></strong> - <?php _e( 'rzeczywista data zaksięgowania przelewu (tylko gdy wgrasz wyciąg bankowy)', 'photojob-organizer' ); ?></li>
+                    <li><strong><?php _e( 'Data zakupu', 'fotozlecenia' ); ?></strong> - <?php _e( 'data złożenia zamówienia', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Nr zam.', 'fotozlecenia' ); ?></strong> - <?php _e( 'numer zamówienia w systemie', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Status', 'fotozlecenia' ); ?></strong> - <?php _e( 'aktualny status zamówienia', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Klient', 'fotozlecenia' ); ?></strong> - <?php _e( 'imię i nazwisko klienta', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Przychód netto [zł]', 'fotozlecenia' ); ?></strong> - <?php _e( 'wartość zamówienia bez podatku VAT', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Sposób płatności', 'fotozlecenia' ); ?></strong> - <?php _e( 'metoda płatności użyta w zamówieniu', 'fotozlecenia' ); ?></li>
+                    <li><strong><?php _e( 'Data wpłaty', 'fotozlecenia' ); ?></strong> - <?php _e( 'rzeczywista data zaksięgowania przelewu (tylko gdy wgrasz wyciąg bankowy)', 'fotozlecenia' ); ?></li>
                 </ul>
 
                 <p>
-                    <strong><?php _e( 'Dopasowanie wpłat:', 'photojob-organizer' ); ?></strong>
-                    <?php _e( 'wtyczka szuka numeru każdego zamówienia w treści przelewów z wyciągu — obsługuje różne formaty opisu (np. „Zamówienie numer 15273", „NUMER ZAMÓWIENIA: 15274", samą liczbę). Zamówienia bez odnalezionej wpłaty mają pustą kolumnę.', 'photojob-organizer' ); ?>
+                    <strong><?php _e( 'Dopasowanie wpłat:', 'fotozlecenia' ); ?></strong>
+                    <?php _e( 'wtyczka szuka numeru każdego zamówienia w treści przelewów z wyciągu — obsługuje różne formaty opisu (np. „Zamówienie numer 15273", „NUMER ZAMÓWIENIA: 15274", samą liczbę). Zamówienia bez odnalezionej wpłaty mają pustą kolumnę.', 'fotozlecenia' ); ?>
                 </p>
 
                 <p>
-                    <strong><?php _e( 'Domyślnie pobierane są zamówienia o statusach:', 'photojob-organizer' ); ?></strong>
-                    <?php _e( 'Zrealizowane, W trakcie realizacji', 'photojob-organizer' ); ?>
+                    <strong><?php _e( 'Domyślnie pobierane są zamówienia o statusach:', 'fotozlecenia' ); ?></strong>
+                    <?php _e( 'Zrealizowane, W trakcie realizacji', 'fotozlecenia' ); ?>
                 </p>
             </div>
         </div>

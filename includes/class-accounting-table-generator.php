@@ -2,7 +2,7 @@
 /**
  * Klasa generująca tabelę księgową z zamówień WooCommerce
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 // Zabezpieczenie przed bezpośrednim dostępem
@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Klasa PhotoJob_Accounting_Table_Generator
+ * Klasa FotoZlecenia_Accounting_Table_Generator
  */
-class PhotoJob_Accounting_Table_Generator {
+class FotoZlecenia_Accounting_Table_Generator {
 
     /**
      * Instancja singletona
@@ -241,7 +241,7 @@ class PhotoJob_Accounting_Table_Generator {
                 );
             }
 
-            $payment_map = PJO_Bank_Statement::build_payment_map( $bank_transactions, $order_numbers, $orders_meta );
+            $payment_map = FotoZlecenia_Bank_Statement::build_payment_map( $bank_transactions, $order_numbers, $orders_meta );
         }
 
         // Nagłówki (kolumna „Data wpłaty" tuż po „Data zakupu").

@@ -1,4 +1,28 @@
-# CHANGELOG — PhotoJob Organizer
+# CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
+
+## [2.0.0] — 2026-11-24 — PhotoJob Organizer → FotoZlecenia, zgodność z HPOS
+
+Ta sama wtyczka (kod 1.9.0) pod nową nazwą, w rodzinie FotoPanelu.
+
+### Changed
+- **Nazwa i trwałe nazwy:** folder i plik `fotozlecenia/fotozlecenia.php`, domena tłumaczeń `fotozlecenia`, ekrany
+  `fotozlecenia*`, opcje, tabele (`{prefix}fotozlecenia_*`), uprawnienia i rola „Pracownik Foto” (`fotozlecenia_*`),
+  klasy `FotoZlecenia_*`, stałe `FOTOZLECENIA_*`. Bez zmian: metadane zamówień `_pjo_*` (dane na zamówieniach),
+  katalog pamięci podręcznej `uploads/pjo-cache`, klasy CSS `pjo-` (nietrwałe), klucz szyfrujący hasło NAS-a.
+- **Przejście z PhotoJoba przy włączeniu:** aktywacja wyłącza PhotoJob Organizer (i drugą kopię FotoZleceń) i kopiuje
+  jego dane (`FotoZlecenia_Migration`): 7 opcji z licznikiem numerów wydruków i zaszyfrowanym hasłem NAS-a, 5 tabel
+  (wspólne kolumny, liczba wierszy sprawdzona), konta pracowników dostają nową rolę. Stare dane zostają (powrót możliwy),
+  migracja powtarzalna bez dublowania. Stan na ekranie „Przegląd”.
+- **Strażniki:** włączony obok stary PhotoJob → FotoZlecenia czekają z komunikatem (nie ładują kodu); druga kopia
+  w innym folderze → komunikat zamiast błędu krytycznego (cały kod ładowany dopiero po strażniku w `fotozlecenia.php`).
+- **HPOS:** deklaracja zgodności z `custom_order_tables` i kasą blokową — znika ostrzeżenie WooCommerce
+  o niezgodnej wtyczce. Linki „Edytuj zamówienie” z `$order->get_edit_order_url()` (działały tylko przy HPOS).
+- `build-zip.py` → `releases/fotozlecenia-<wersja>.zip`; kontrola ukośników czyta `orig_filename` (była ślepa).
+
+### Pomiar
+- `tests/run.php` 19 OK, kontrole negatywne 8/8; staging `foto.` (`tests/staging/migracja-e2e.sh`): migracja 17/17,
+  kontrola negatywna przed aktywacją 13 porażek, strażnik PhotoJoba i drugiej kopii, powtórka bez dublowania;
+  E2E `fotozlecenia-panel.e2e.js` Edge i Firefox 11/11 + kontrola negatywna (deklaracja HPOS cofnięta → ostrzeżenie wraca).
 
 ## [1.9.0] — 2026-11-24 — Szybciej: lista zamówień, duble, raport, rozwinięcie wiersza
 

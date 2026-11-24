@@ -1,6 +1,6 @@
 <?php
 /**
- * PhotoJob_QNAP_Client — klient QNAP File Station API (QTS 5+)
+ * FotoZlecenia_QNAP_Client — klient QNAP File Station API (QTS 5+)
  *
  * Reużywa wzorzec auth z testu połączenia (Settings → QNAP):
  *  - login: POST /cgi-bin/authLogin.cgi  (user + pwd=base64) → <authSid>
@@ -13,14 +13,14 @@
  *  - v4: { "status": 1, ... }
  *  - v5: { "success": "true", "status": 25, ... }
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_QNAP_Client {
+class FotoZlecenia_QNAP_Client {
 
     /** @var string */
     private $host;
@@ -49,16 +49,16 @@ class PhotoJob_QNAP_Client {
     const MAX_INDEX_DEPTH = 14;
 
     /**
-     * @param array|null $settings Nadpisanie ustawień (domyślnie z pjo_settings_qnap).
+     * @param array|null $settings Nadpisanie ustawień (domyślnie z fotozlecenia_settings_qnap).
      */
     public function __construct( $settings = null ) {
-        $q = $settings ?: get_option( 'pjo_settings_qnap', array() );
+        $q = $settings ?: get_option( 'fotozlecenia_settings_qnap', array() );
         $this->host       = isset( $q['host'] ) ? trim( $q['host'] ) : '';
         $this->port       = isset( $q['port'] ) ? absint( $q['port'] ) : 443;
         $this->use_ssl    = isset( $q['use_ssl'] ) ? (bool) $q['use_ssl'] : true;
         $this->verify_ssl = isset( $q['verify_ssl'] ) ? (bool) $q['verify_ssl'] : false;
         $this->user       = isset( $q['user'] ) ? trim( $q['user'] ) : '';
-        $this->password   = class_exists( 'PhotoJob_Settings' ) ? PhotoJob_Settings::get_qnap_password() : '';
+        $this->password   = class_exists( 'FotoZlecenia_Settings' ) ? FotoZlecenia_Settings::get_qnap_password() : '';
     }
 
     public function is_configured() {
@@ -77,7 +77,7 @@ class PhotoJob_QNAP_Client {
             return true;
         }
         if ( ! $this->is_configured() ) {
-            $this->last_error = __( 'QNAP nie jest skonfigurowany (host / użytkownik / hasło).', 'photojob-organizer' );
+            $this->last_error = __( 'QNAP nie jest skonfigurowany (host / użytkownik / hasło).', 'fotozlecenia' );
             return false;
         }
         $url = $this->base_url() . '/cgi-bin/authLogin.cgi';
@@ -102,7 +102,7 @@ class PhotoJob_QNAP_Client {
         }
         if ( $sid === '' || $passed !== '1' ) {
             $this->last_error = sprintf(
-                __( 'Logowanie do QNAP nie powiodło się (authPassed=%s).', 'photojob-organizer' ),
+                __( 'Logowanie do QNAP nie powiodło się (authPassed=%s).', 'fotozlecenia' ),
                 $passed !== '' ? $passed : 'brak'
             );
             return false;
@@ -149,7 +149,7 @@ class PhotoJob_QNAP_Client {
         $json = json_decode( $res['body'], true );
         if ( ! is_array( $json ) ) {
             $this->last_error = sprintf(
-                __( 'QNAP zwrócił nie-JSON dla func=%s (HTTP %d): %s', 'photojob-organizer' ),
+                __( 'QNAP zwrócił nie-JSON dla func=%s (HTTP %d): %s', 'fotozlecenia' ),
                 $func, $res['code'], substr( wp_strip_all_tags( $res['body'] ), 0, 200 )
             );
             return false;
@@ -208,7 +208,7 @@ class PhotoJob_QNAP_Client {
         // istnieje / brak dostępu) — sygnalizujemy false, a nie cichą pustą listę.
         if ( ! $this->is_ok( $json ) ) {
             $this->last_error = sprintf(
-                __( 'Nie można wylistować "%s" (QNAP: %s)', 'photojob-organizer' ),
+                __( 'Nie można wylistować "%s" (QNAP: %s)', 'fotozlecenia' ),
                 $path, substr( wp_json_encode( $json ), 0, 200 )
             );
             return false;
@@ -256,7 +256,7 @@ class PhotoJob_QNAP_Client {
             return true;
         }
         $this->last_error = sprintf(
-            __( 'Nie udało się utworzyć folderu "%s" w "%s": %s', 'photojob-organizer' ),
+            __( 'Nie udało się utworzyć folderu "%s" w "%s": %s', 'fotozlecenia' ),
             $folder_name, $parent_path, wp_json_encode( $json )
         );
         return false;
@@ -311,7 +311,7 @@ class PhotoJob_QNAP_Client {
             return true;
         }
         $this->last_error = sprintf(
-            __( 'Kopiowanie "%s" → "%s" nie powiodło się: %s', 'photojob-organizer' ),
+            __( 'Kopiowanie "%s" → "%s" nie powiodło się: %s', 'fotozlecenia' ),
             $source_dir . '/' . $source_file, $dest_dir, wp_json_encode( $json )
         );
         return false;
@@ -339,7 +339,7 @@ class PhotoJob_QNAP_Client {
             return true;
         }
         $this->last_error = sprintf(
-            __( 'Zmiana nazwy "%s" → "%s" w "%s" nie powiodła się: %s', 'photojob-organizer' ),
+            __( 'Zmiana nazwy "%s" → "%s" w "%s" nie powiodła się: %s', 'fotozlecenia' ),
             $old_name, $new_name, $dir, wp_json_encode( $json )
         );
         return false;
@@ -427,7 +427,7 @@ class PhotoJob_QNAP_Client {
             @unlink( $file );
         }
         // sprzątanie po starym transiencie (z 1.6.5)
-        delete_transient( 'pjo_srcidx_' . md5( $root . '|' . $this->host . '|' . $this->user ) );
+        delete_transient( 'fotozlecenia_srcidx_' . md5( $root . '|' . $this->host . '|' . $this->user ) );
     }
 
     private function index_recurse( $dir, &$map, &$count, $depth ) {
@@ -479,7 +479,7 @@ class PhotoJob_QNAP_Client {
      */
     private function raw_request( $url, $method = 'GET', $post = null, $headers = array() ) {
         if ( ! function_exists( 'curl_init' ) ) {
-            $this->last_error = __( 'PHP cURL niedostępne na serwerze.', 'photojob-organizer' );
+            $this->last_error = __( 'PHP cURL niedostępne na serwerze.', 'fotozlecenia' );
             return false;
         }
         $ch = curl_init( $url );
@@ -490,7 +490,7 @@ class PhotoJob_QNAP_Client {
             CURLOPT_SSL_VERIFYHOST => $this->verify_ssl ? 2 : 0,
             CURLOPT_TIMEOUT        => 60,
             CURLOPT_CONNECTTIMEOUT => 12,
-            CURLOPT_USERAGENT      => 'PhotoJob-Organizer/' . ( defined( 'PHOTOJOB_VERSION' ) ? PHOTOJOB_VERSION : '0' ) . ' (FolderBuilder)',
+            CURLOPT_USERAGENT      => 'FotoZlecenia/' . ( defined( 'FOTOZLECENIA_VERSION' ) ? FOTOZLECENIA_VERSION : '0' ) . ' (FolderBuilder)',
             CURLOPT_FOLLOWLOCATION => false,
         );
         if ( ! empty( $headers ) ) {
@@ -512,11 +512,11 @@ class PhotoJob_QNAP_Client {
         if ( $errno ) {
             $hint = '';
             if ( $errno === 28 ) {
-                $hint = ' ' . __( '(timeout)', 'photojob-organizer' );
+                $hint = ' ' . __( '(timeout)', 'fotozlecenia' );
             } elseif ( $errno === 60 ) {
-                $hint = ' ' . __( '(certyfikat SSL — odznacz "Weryfikuj" w ustawieniach QNAP)', 'photojob-organizer' );
+                $hint = ' ' . __( '(certyfikat SSL — odznacz "Weryfikuj" w ustawieniach QNAP)', 'fotozlecenia' );
             }
-            $this->last_error = sprintf( __( 'Błąd cURL #%d: %s', 'photojob-organizer' ), $errno, $err ) . $hint;
+            $this->last_error = sprintf( __( 'Błąd cURL #%d: %s', 'fotozlecenia' ), $errno, $err ) . $hint;
             return false;
         }
         $body = $header_size > 0 ? substr( $raw, $header_size ) : $raw;

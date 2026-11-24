@@ -1,14 +1,14 @@
 import zipfile, os, sys
 
 version = open('VERSION').read().strip()
-base = 'photojob-organizer'
-out = 'releases/photojob-organizer-%s.zip' % version
+base = 'fotozlecenia'
+out = 'releases/fotozlecenia-%s.zip' % version
 os.makedirs('releases', exist_ok=True)
 if os.path.exists(out):
     os.remove(out)
 
 files = []
-for f in ['photojob-organizer.php', 'README.md', 'CHANGELOG.md', 'VERSION']:
+for f in ['fotozlecenia.php', 'README.md', 'CHANGELOG.md', 'VERSION']:
     if os.path.isfile(f):
         files.append(f)
 for d in ['includes', 'admin']:
@@ -22,7 +22,8 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(f, arc)
 
 with zipfile.ZipFile(out) as z:
-    names = z.namelist()
+    # orig_filename, nie namelist(): na Windowsie zipfile przy odczycie zamienia `\` na `/` — kontrola byłaby ślepa.
+    names = [i.orig_filename for i in z.infolist()]
     bad = [n for n in names if '\\' in n]
     print('out:', out)
     print('entries:', len(names), 'backslash:', len(bad))

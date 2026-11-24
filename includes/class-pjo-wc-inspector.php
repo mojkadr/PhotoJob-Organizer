@@ -1,6 +1,6 @@
 <?php
 /**
- * PhotoJob_WC_Inspector — czyta strukturę kategorii i line items z WooCommerce
+ * FotoZlecenia_WC_Inspector — czyta strukturę kategorii i line items z WooCommerce
  *
  * Sezony, Placówki i mapowanie typ/rozmiar NIE są konfigurowane ręcznie.
  * Są auto-wykrywane z:
@@ -9,19 +9,19 @@
  *
  * Cache w `wp_options` z TTL.
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_WC_Inspector {
+class FotoZlecenia_WC_Inspector {
 
     const CACHE_TTL = 3600; // 1h
-    const CACHE_SEASONS    = 'pjo_cache_seasons';
-    const CACHE_FACILITIES = 'pjo_cache_facilities';
-    const CACHE_SIZES      = 'pjo_cache_sizes';
+    const CACHE_SEASONS    = 'fotozlecenia_cache_seasons';
+    const CACHE_FACILITIES = 'fotozlecenia_cache_facilities';
+    const CACHE_SIZES      = 'fotozlecenia_cache_sizes';
 
     /**
      * Auto-wykryj sezony z hierarchii product_cat.

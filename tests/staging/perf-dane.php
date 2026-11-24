@@ -1,9 +1,9 @@
 <?php
 /**
- * Staging `foto.` — dane do pomiaru wydajności PhotoJoba (TYLKO staging):
+ * Staging `foto.` — dane do pomiaru wydajności FotoZleceń (TYLKO staging):
  *   wp eval-file ~/perf-dane.php produkty            → 400 produktów-zdjęć z miniaturą w kategoriach sezon › placówka
  *   wp eval-file ~/perf-dane.php zamowienia <od> <ile> → zamówienia nr od..od+ile-1 z 24 miesięcy (deterministycznie)
- *   wp eval-file ~/perf-dane.php meta               → wiersze pjo_order_meta (bank, uwagi, FV, grupy, wydruki)
+ *   wp eval-file ~/perf-dane.php meta               → wiersze fotozlecenia_order_meta (bank, uwagi, FV, grupy, wydruki)
  *   wp eval-file ~/perf-dane.php stan               → liczby z bazy (dowód, nie komunikat)
  *   wp eval-file ~/perf-dane.php sprzataj           → kasuje wszystko z tej serii (znacznik `_pjo_perf`)
  * Wszystko oznaczone `_pjo_perf`, e-maile `@example.com`, poczta zablokowana. Haki zamówień Woo (stany, nowe
@@ -119,7 +119,7 @@ if ( 'produkty' === $stage ) {
 	printf( "zamówienia %d–%d: %.1f s\n", $od, $od + $ile - 1, microtime( true ) - $t0 );
 } elseif ( 'meta' === $stage ) {
 	$ids   = $perf_ids();
-	$tab   = $wpdb->prefix . 'pjo_order_meta';
+	$tab   = $wpdb->prefix . 'fotozlecenia_order_meta';
 	$banki = array( 'mBank', 'PKO BP', 'ING' );
 	$wpdb->query( 'DELETE FROM ' . $tab . ' WHERE order_id IN (' . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' );
 	foreach ( array_chunk( $ids, 200 ) as $paczka ) {
@@ -131,7 +131,7 @@ if ( 'produkty' === $stage ) {
 		}
 		$wpdb->query( "INSERT INTO {$tab} (order_id, bank_account, wants_invoice, customer_note_cached, pack_group, print_batch) VALUES " . implode( ',', $wiersze ) );
 	}
-	echo 'pjo_order_meta: ' . count( $ids ) . ' wierszy' . PHP_EOL;
+	echo 'fotozlecenia_order_meta: ' . count( $ids ) . ' wierszy' . PHP_EOL;
 } elseif ( 'stan' === $stage ) {
 	$ids = $perf_ids();
 	$st  = array();
@@ -142,11 +142,11 @@ if ( 'produkty' === $stage ) {
 	ksort( $st );
 	$mies = count( wc_get_orders( array( 'limit' => -1, 'return' => 'ids', 'status' => array_keys( wc_get_order_statuses() ), 'date_created' => '>=' . gmdate( 'Y-m-01', $teraz ), 'meta_query' => array( array( 'key' => $marker, 'value' => '1' ) ) ) ) );
 	echo 'zamówień: ' . count( $ids ) . ' | w tym miesiącu: ' . $mies . ' | statusy: ' . http_build_query( $st, '', ', ' ) . PHP_EOL;
-	echo 'pozycji: ' . (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . "woocommerce_order_items WHERE order_item_type='line_item' AND order_id IN (" . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' ) . ' | produktów: ' . count( get_posts( array( 'post_type' => 'product', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => $marker ) ) ) . ' | meta pjo: ' . (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . 'pjo_order_meta WHERE order_id IN (' . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' ) . PHP_EOL;
+	echo 'pozycji: ' . (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . "woocommerce_order_items WHERE order_item_type='line_item' AND order_id IN (" . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' ) . ' | produktów: ' . count( get_posts( array( 'post_type' => 'product', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => $marker ) ) ) . ' | meta pjo: ' . (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . 'fotozlecenia_order_meta WHERE order_id IN (' . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' ) . PHP_EOL;
 } elseif ( 'sprzataj' === $stage ) {
 	$wycisz_haki();
 	$ids = $perf_ids();
-	$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'pjo_order_meta WHERE order_id IN (' . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' );
+	$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'fotozlecenia_order_meta WHERE order_id IN (' . implode( ',', array_merge( array( 0 ), $ids ) ) . ')' );
 	foreach ( $ids as $id ) {
 		wc_get_order( $id )->delete( true );
 	}
@@ -158,7 +158,7 @@ if ( 'produkty' === $stage ) {
 	foreach ( $terminy as $tid ) {
 		wp_delete_term( $tid, 'product_cat' );
 	}
-	delete_transient( 'pjo_dup_clusters' );
+	delete_transient( 'fotozlecenia_dup_clusters' );
 	echo 'skasowane: zamówień ' . count( $ids ) . ', wpisów ' . count( $posty ) . ', kategorii ' . count( $terminy ) . ' | zostało zamówień serii: ' . count( $perf_ids() ) . PHP_EOL;
 } else {
 	echo 'użycie: produkty | zamowienia <od> <ile> | meta | stan | sprzataj' . PHP_EOL;

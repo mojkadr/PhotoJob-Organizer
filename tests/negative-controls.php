@@ -8,6 +8,11 @@ $cases = array(
 	array( 'includes/class-pjo-duplicates.php', "\$email = strtolower( trim( (string) \$r['email'] ) );", "\$email = (string) \$r['email'];", 'Duble: „Anna@Example.com” i „anna@example.com” to różni klienci' ),
 	array( 'includes/class-pjo-duplicates.php', "            if ( \$name === '' ) {\n                \$name = self::normalize_name( \$r['company'] );\n            }\n", '', 'Duble: zamówienia firmy bez imienia i nazwiska nie łączą się' ),
 	array( 'includes/class-pjo-duplicates.php', "        \$name = preg_replace( '/\\s+/u', ' ', \$name );\n", '', 'Duble: „Anna  Nowak” (podwójna spacja z formularza) i „Anna Nowak” to różne osoby' ),
+	array( 'includes/class-fz-migracja.php', "return (int) \$new_rows === 0 ? 'kopiuj' : 'jest';", "return 'kopiuj';", 'Migracja: kopia do tabeli, która ma już wiersze (dubluje dane FotoZleceń)' ),
+	array( 'includes/class-fz-migracja.php', "return array_values( array_intersect( \$new, \$old ) );", "return \$old;", 'Migracja: kolumna starej tabeli, której nowa nie ma, w INSERT (kopia pada)' ),
+	array( 'includes/class-fz-migracja.php', "'pjo_print_start_number', 'pjo_print_batch_seq' );", "'pjo_print_start_number' );", 'Migracja: licznik numerów wydruków nie przechodzi (numeracja paczek od nowa)' ),
+	array( 'includes/class-pjo-activator.php', "            || false !== stripos( \$name, 'PhotoJob' );", "            || false;", 'Aktywacja: stary PhotoJob o zmienionej domenie zostaje włączony obok FotoZleceń' ),
+	array( 'includes/class-pjo-activator.php', "return in_array( \$domain, array( 'fotozlecenia', 'photojob-organizer' ), true )", "return true", 'Aktywacja: wyłącza wszystkie wtyczki, także FotoPanel i Photo Access' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

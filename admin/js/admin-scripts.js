@@ -1,7 +1,7 @@
 /**
- * Skrypty administracyjne dla PhotoJob Organizer
+ * Skrypty administracyjne dla FotoZlecenia
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 (function($) {
@@ -19,7 +19,7 @@
             const form = $(this);
 
             // Sprawdź czy to formularz eksportu
-            if (!form.find('button[name="photojob_export_accounting"]').length) {
+            if (!form.find('button[name="fotozlecenia_export_accounting"]').length) {
                 return;
             }
 
@@ -149,7 +149,7 @@
             }
 
             // Utwórz kontener dla przycisków
-            const buttonContainer = $('<div class="photojob-quick-dates" style="margin-top: 10px;"></div>');
+            const buttonContainer = $('<div class="fotozlecenia-quick-dates" style="margin-top: 10px;"></div>');
 
             // Dodaj przyciski
             const buttons = [

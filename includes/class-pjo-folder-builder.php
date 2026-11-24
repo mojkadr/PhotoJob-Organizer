@@ -1,6 +1,6 @@
 <?php
 /**
- * PhotoJob_Folder_Builder — silnik Fazy C.
+ * FotoZlecenia_Folder_Builder — silnik Fazy C.
  *
  * Zamienia zamówienie WooCommerce na PLAN DRUKU: strukturę folderów + przemianowane
  * nazwy plików wg konwencji klientki:
@@ -15,16 +15,16 @@
  *  - NrZam            = numer zamówienia WC
  *
  * Plik źródłowy dopasowywany do magazynu (/MójKadr/Sesje) po nazwie bez rozszerzenia —
- * z indeksu zbudowanego przez PhotoJob_QNAP_Client::index_source_files().
+ * z indeksu zbudowanego przez FotoZlecenia_QNAP_Client::index_source_files().
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Folder_Builder {
+class FotoZlecenia_Folder_Builder {
 
     /** @var array cache term map product_cat (term_id => term) */
     private static $term_map = null;
@@ -33,7 +33,7 @@ class PhotoJob_Folder_Builder {
      * Zbuduj plan druku dla zamówienia.
      *
      * @param int                     $order_id
-     * @param PhotoJob_QNAP_Client|null $qnap  Jeśli podany → dry-run: dopasowuje pliki źródłowe.
+     * @param FotoZlecenia_QNAP_Client|null $qnap  Jeśli podany → dry-run: dopasowuje pliki źródłowe.
      * @param string|null             $batch_number  Numer wydruku (26ZiNMW1) — root /Druk/{number}/...
      *                                              Null = podgląd bez numeru (nadawany przy execute).
      * @return array {
@@ -43,14 +43,14 @@ class PhotoJob_Folder_Builder {
      */
     public static function build_plan( $order_id, $qnap = null, $batch_number = null ) {
         if ( ! function_exists( 'wc_get_order' ) ) {
-            return new WP_Error( 'no_wc', __( 'WooCommerce nieaktywne.', 'photojob-organizer' ) );
+            return new WP_Error( 'no_wc', __( 'WooCommerce nieaktywne.', 'fotozlecenia' ) );
         }
         $order = wc_get_order( $order_id );
         if ( ! $order ) {
-            return new WP_Error( 'no_order', __( 'Nie znaleziono zamówienia.', 'photojob-organizer' ) );
+            return new WP_Error( 'no_order', __( 'Nie znaleziono zamówienia.', 'fotozlecenia' ) );
         }
 
-        $qopt = get_option( 'pjo_settings_qnap', array() );
+        $qopt = get_option( 'fotozlecenia_settings_qnap', array() );
         $build_root = isset( $qopt['print_build_path'] ) && $qopt['print_build_path'] !== ''
             ? '/' . trim( $qopt['print_build_path'], '/' )
             : '/MójKadr/Druk';
@@ -66,7 +66,7 @@ class PhotoJob_Folder_Builder {
         // Indeks plików źródłowych (jeden raz na cały plan) — tylko gdy dry-run / execute.
         $source_index = null;
         $index_error = '';
-        if ( $qnap instanceof PhotoJob_QNAP_Client ) {
+        if ( $qnap instanceof FotoZlecenia_QNAP_Client ) {
             $source_index = $qnap->index_source_files( $source_root );
             if ( $source_index === array() && $qnap->last_error ) {
                 $index_error = $qnap->last_error;
@@ -95,7 +95,7 @@ class PhotoJob_Folder_Builder {
                 $items[] = array(
                     'item_id' => $item_id, 'source_name' => $source_name, 'qty' => 0,
                     'type' => '', 'size_raw' => '', 'size_norm' => '', 'season' => $season_label,
-                    'skip' => true, 'reason' => __( 'Brak pozycji do druku (np. tylko wersja elektroniczna).', 'photojob-organizer' ),
+                    'skip' => true, 'reason' => __( 'Brak pozycji do druku (np. tylko wersja elektroniczna).', 'fotozlecenia' ),
                     'source_found' => null, 'source_dir' => '', 'source_file' => '', 'ext' => '',
                 );
                 continue;
@@ -110,18 +110,18 @@ class PhotoJob_Folder_Builder {
         $season = key( $season_votes );
         if ( ! $season ) {
             $season = '';
-            $warnings[] = __( 'Nie udało się wykryć sezonu z kategorii produktów — sprawdź hierarchię product_cat.', 'photojob-organizer' );
+            $warnings[] = __( 'Nie udało się wykryć sezonu z kategorii produktów — sprawdź hierarchię product_cat.', 'fotozlecenia' );
         }
         // Diagnostyka magazynu źródłowego — żeby "0 plików" nie było ciche.
         if ( is_array( $source_index ) ) {
             if ( $index_error ) {
                 $warnings[] = sprintf(
-                    __( '⚠ Magazyn źródłowy "%s" niedostępny: %s — popraw „Ścieżka magazynu zdjęć" w Ustawienia → QNAP (to ścieżka File Station, np. /SESJE/Zielony i Niebieski Motylek).', 'photojob-organizer' ),
+                    __( '⚠ Magazyn źródłowy "%s" niedostępny: %s — popraw „Ścieżka magazynu zdjęć" w Ustawienia → QNAP (to ścieżka File Station, np. /SESJE/Zielony i Niebieski Motylek).', 'fotozlecenia' ),
                     $source_root, $index_error
                 );
             } elseif ( count( $source_index ) === 0 ) {
                 $warnings[] = sprintf(
-                    __( '⚠ Magazyn źródłowy "%s" zwrócił 0 plików — sprawdź czy to właściwa ścieżka File Station (np. /SESJE/Zielony i Niebieski Motylek) w Ustawienia → QNAP.', 'photojob-organizer' ),
+                    __( '⚠ Magazyn źródłowy "%s" zwrócił 0 plików — sprawdź czy to właściwa ścieżka File Station (np. /SESJE/Zielony i Niebieski Motylek) w Ustawienia → QNAP.', 'fotozlecenia' ),
                     $source_root
                 );
             }
@@ -210,13 +210,13 @@ class PhotoJob_Folder_Builder {
      *
      * @return array {batch_number, copied, created_dirs, errors, base_path, orders, results}
      */
-    public static function execute_plan( $order_id, PhotoJob_QNAP_Client $qnap ) {
+    public static function execute_plan( $order_id, FotoZlecenia_QNAP_Client $qnap ) {
         // #3: jeśli zamówienie jest w grupie pakowania → budujemy wszystkich członków razem.
         $member_ids = self::pack_group_members( $order_id );
 
         // #4: numer wydruku z kontekstu (dominujący klient/sezon/rok grupy).
         $ctx = self::resolve_order_context( $member_ids[0] );
-        $num = PhotoJob_Print_Batch::generate_number( $ctx['client'], $ctx['season'], $ctx['year'] );
+        $num = FotoZlecenia_Print_Batch::generate_number( $ctx['client'], $ctx['season'], $ctx['year'] );
         $batch_number = $num['number'];
 
         $results = array();
@@ -242,7 +242,7 @@ class PhotoJob_Folder_Builder {
 
         // Rekord wydruku (jeśli cokolwiek skopiowano albo żeby zarezerwować numer).
         if ( $copied > 0 ) {
-            PhotoJob_Print_Batch::save( array(
+            FotoZlecenia_Print_Batch::save( array(
                 'number'          => $batch_number,
                 'client_initials' => $num['client_initials'],
                 'season_letter'   => $num['season_letter'],
@@ -273,21 +273,21 @@ class PhotoJob_Folder_Builder {
      * @param int[] $order_ids
      * @return array {batch_number, copied, created_dirs, errors, base_path, orders, results}
      */
-    public static function execute_bulk( array $order_ids, PhotoJob_QNAP_Client $qnap ) {
+    public static function execute_bulk( array $order_ids, FotoZlecenia_QNAP_Client $qnap ) {
         $order_ids = self::expand_with_pack_groups( $order_ids );
         if ( empty( $order_ids ) ) {
-            return array( 'error' => __( 'Brak zamówień.', 'photojob-organizer' ) );
+            return array( 'error' => __( 'Brak zamówień.', 'fotozlecenia' ) );
         }
 
         // JEDEN numer dla całej akcji — kontekst zagregowany z całego zaznaczenia.
         $ctx = self::aggregate_context( $order_ids );
-        $num = PhotoJob_Print_Batch::generate_number( $ctx['client'], $ctx['season'], $ctx['year'] );
+        $num = FotoZlecenia_Print_Batch::generate_number( $ctx['client'], $ctx['season'], $ctx['year'] );
         $batch_number = $num['number'];
 
         $r = self::build_orders_into_batch( $order_ids, $batch_number, $qnap );
 
         if ( $r['copied'] > 0 || ! empty( $r['built_orders'] ) ) {
-            PhotoJob_Print_Batch::save( array(
+            FotoZlecenia_Print_Batch::save( array(
                 'number'          => $batch_number,
                 'client_initials' => $num['client_initials'],
                 'season_letter'   => $num['season_letter'],
@@ -319,21 +319,21 @@ class PhotoJob_Folder_Builder {
      * @param string $batch_number  istniejący numer wydruku
      * @return array {batch_number, copied, created_dirs, errors, base_path, orders, results}
      */
-    public static function execute_into_batch( array $order_ids, $batch_number, PhotoJob_QNAP_Client $qnap ) {
+    public static function execute_into_batch( array $order_ids, $batch_number, FotoZlecenia_QNAP_Client $qnap ) {
         $batch_number = self::fs_safe( (string) $batch_number );
         if ( $batch_number === '' ) {
-            return array( 'error' => __( 'Brak numeru wydruku.', 'photojob-organizer' ) );
+            return array( 'error' => __( 'Brak numeru wydruku.', 'fotozlecenia' ) );
         }
         $order_ids = self::expand_with_pack_groups( $order_ids );
         if ( empty( $order_ids ) ) {
-            return array( 'error' => __( 'Brak zamówień.', 'photojob-organizer' ) );
+            return array( 'error' => __( 'Brak zamówień.', 'fotozlecenia' ) );
         }
 
         $r = self::build_orders_into_batch( $order_ids, $batch_number, $qnap );
 
         // Dopisz do istniejącego rekordu paczki (scal listę zamówień + dolicz pliki).
         if ( $r['copied'] > 0 || ! empty( $r['built_orders'] ) ) {
-            PhotoJob_Print_Batch::append_record( $batch_number, $r['built_orders'], $r['copied'], $r['build_root'] );
+            FotoZlecenia_Print_Batch::append_record( $batch_number, $r['built_orders'], $r['copied'], $r['build_root'] );
         }
 
         return array(
@@ -370,7 +370,7 @@ class PhotoJob_Folder_Builder {
      *
      * @return array {copied:int, errors:array, made_dirs:array, build_root:string, built_orders:int[], results:array}
      */
-    private static function build_orders_into_batch( array $order_ids, $batch_number, PhotoJob_QNAP_Client $qnap ) {
+    private static function build_orders_into_batch( array $order_ids, $batch_number, FotoZlecenia_QNAP_Client $qnap ) {
         $results = array();
         $copied = 0;
         $errors = array();
@@ -408,7 +408,7 @@ class PhotoJob_Folder_Builder {
      *
      * @return int liczba skopiowanych plików
      */
-    private static function process_plan_items( PhotoJob_QNAP_Client $qnap, $plan, &$made_dirs, &$results, &$errors ) {
+    private static function process_plan_items( FotoZlecenia_QNAP_Client $qnap, $plan, &$made_dirs, &$results, &$errors ) {
         $copied = 0;
         foreach ( $plan['items'] as $row ) {
             if ( ! empty( $row['skip'] ) ) {
@@ -423,19 +423,19 @@ class PhotoJob_Folder_Builder {
             $dest_dir = $row['target_dir_full'];
             if ( ! isset( $made_dirs[ $dest_dir ] ) ) {
                 if ( ! $qnap->make_path( $dest_dir ) ) {
-                    $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Folder: ', 'photojob-organizer' ) . $qnap->last_error, 'order' => $plan['order_no'] );
+                    $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Folder: ', 'fotozlecenia' ) . $qnap->last_error, 'order' => $plan['order_no'] );
                     $errors[] = $row['source_name'];
                     continue;
                 }
                 $made_dirs[ $dest_dir ] = true;
             }
             if ( ! $qnap->copy_file( $row['source_dir'], $row['source_file'], $dest_dir, true ) ) {
-                $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Kopia: ', 'photojob-organizer' ) . $qnap->last_error, 'order' => $plan['order_no'] );
+                $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Kopia: ', 'fotozlecenia' ) . $qnap->last_error, 'order' => $plan['order_no'] );
                 $errors[] = $row['source_name'];
                 continue;
             }
             if ( ! $qnap->rename_file( $dest_dir, $row['source_file'], $row['target_filename'] ) ) {
-                $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Rename: ', 'photojob-organizer' ) . $qnap->last_error, 'order' => $plan['order_no'] );
+                $results[] = array( 'name' => $row['source_name'], 'status' => 'error', 'msg' => __( 'Rename: ', 'fotozlecenia' ) . $qnap->last_error, 'order' => $plan['order_no'] );
                 $errors[] = $row['source_name'];
                 continue;
             }
@@ -481,10 +481,10 @@ class PhotoJob_Folder_Builder {
      */
     public static function pack_group_members( $order_id ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $group = $wpdb->get_var( $wpdb->prepare( "SELECT pack_group FROM {$table} WHERE order_id=%d", $order_id ) );
-        if ( $group && class_exists( 'PhotoJob_Duplicates' ) ) {
-            $members = PhotoJob_Duplicates::group_members( $group );
+        if ( $group && class_exists( 'FotoZlecenia_Duplicates' ) ) {
+            $members = FotoZlecenia_Duplicates::group_members( $group );
             if ( ! empty( $members ) ) {
                 return $members;
             }
@@ -494,7 +494,7 @@ class PhotoJob_Folder_Builder {
 
     private static function stamp_print_batch( $order_id, $number ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $exists = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$table} WHERE order_id=%d", $order_id ) );
         if ( $exists ) {
             $wpdb->update( $table, array( 'print_batch' => $number ), array( 'order_id' => $order_id ) );
@@ -504,11 +504,11 @@ class PhotoJob_Folder_Builder {
     }
 
     /**
-     * Zapisz bazową ścieżkę folderu druku w pjo_order_meta.qnap_folder_path (upsert).
+     * Zapisz bazową ścieżkę folderu druku w fotozlecenia_order_meta.qnap_folder_path (upsert).
      */
     private static function save_order_folder_path( $order_id, $path ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_order_meta';
+        $table = $wpdb->prefix . 'fotozlecenia_order_meta';
         $existing = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$table} WHERE order_id=%d", $order_id ) );
         if ( $existing ) {
             $wpdb->update( $table, array( 'qnap_folder_path' => $path ), array( 'order_id' => $order_id ) );
@@ -521,7 +521,7 @@ class PhotoJob_Folder_Builder {
      * Ścieżka magazynu źródłowego z ustawień (z fallbackiem).
      */
     public static function source_root() {
-        $qopt = get_option( 'pjo_settings_qnap', array() );
+        $qopt = get_option( 'fotozlecenia_settings_qnap', array() );
         return isset( $qopt['source_path'] ) && $qopt['source_path'] !== ''
             ? '/' . trim( $qopt['source_path'], '/' )
             : '/MójKadr/Sesje';
@@ -615,17 +615,17 @@ class PhotoJob_Folder_Builder {
         );
         if ( $size_norm === '' ) {
             $row['skip'] = true;
-            $row['reason'] = __( 'Brak rozmiaru/wariantu (meta WAPF) — pozycja pominięta.', 'photojob-organizer' );
+            $row['reason'] = __( 'Brak rozmiaru/wariantu (meta WAPF) — pozycja pominięta.', 'fotozlecenia' );
             return $row;
         }
         if ( $source_name === '' ) {
             $row['skip'] = true;
-            $row['reason'] = __( 'Brak nazwy produktu/pliku.', 'photojob-organizer' );
+            $row['reason'] = __( 'Brak nazwy produktu/pliku.', 'fotozlecenia' );
             return $row;
         }
 
         // Płaska struktura: {Typ}/{Rozmiar} — sezon i nr zamówienia są w NAZWIE pliku.
-        $type_folder = $type !== '' ? self::fs_safe( $type ) : __( 'Inne', 'photojob-organizer' );
+        $type_folder = $type !== '' ? self::fs_safe( $type ) : __( 'Inne', 'fotozlecenia' );
         $rel_dir = preg_replace( '#/+#', '/', $type_folder . '/' . self::fs_safe( $size_norm ) );
         $base_target = sprintf( '%s-%dx_%s_%s', $size_norm, $qty, $order_no, self::fs_safe( $source_name ) );
 
@@ -634,15 +634,15 @@ class PhotoJob_Folder_Builder {
         $row['target_base'] = $base_target;
 
         if ( is_array( $source_index ) ) {
-            $key = mb_strtolower( PhotoJob_QNAP_Client::strip_ext( $source_name ) );
+            $key = mb_strtolower( FotoZlecenia_QNAP_Client::strip_ext( $source_name ) );
             if ( isset( $source_index[ $key ] ) ) {
                 $row['source_found'] = true;
                 $row['source_dir']  = $source_index[ $key ]['dir'];
                 $row['source_file'] = $source_index[ $key ]['file'];
-                $row['ext'] = PhotoJob_QNAP_Client::get_ext( $source_index[ $key ]['file'] );
+                $row['ext'] = FotoZlecenia_QNAP_Client::get_ext( $source_index[ $key ]['file'] );
             } else {
                 $row['source_found'] = false;
-                $row['reason'] = __( 'Plik nie znaleziony w magazynie źródłowym.', 'photojob-organizer' );
+                $row['reason'] = __( 'Plik nie znaleziony w magazynie źródłowym.', 'fotozlecenia' );
             }
         }
         $ext = $row['ext'] !== '' ? '.' . $row['ext'] : '';
@@ -697,16 +697,16 @@ class PhotoJob_Folder_Builder {
 
     /**
      * Znane formaty odbitek (znormalizowane "NxM"). Z ustawień, z fallbackiem na
-     * ofertę sklepu. Filtr `pjo_print_formats` pozwala nadpisać bez ruszania kodu.
+     * ofertę sklepu. Filtr `fotozlecenia_print_formats` pozwala nadpisać bez ruszania kodu.
      *
      * @return string[]
      */
     public static function known_formats() {
-        $opt = get_option( 'pjo_settings_qnap', array() );
+        $opt = get_option( 'fotozlecenia_settings_qnap', array() );
         $formats = ( ! empty( $opt['print_formats'] ) && is_array( $opt['print_formats'] ) )
             ? $opt['print_formats']
             : array( '10x15', '15x23', '20x30' );
-        return (array) apply_filters( 'pjo_print_formats', $formats );
+        return (array) apply_filters( 'fotozlecenia_print_formats', $formats );
     }
 
     /**

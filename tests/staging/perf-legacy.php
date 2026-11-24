@@ -25,7 +25,7 @@ if ( 'kopiuj' === $stage ) {
 	$ids   = $otwarte();
 	$lista = implode( ',', array_merge( array( 0 ), $ids ) );
 	// Zrzut stanu sprzed kopii: wiersze wpisów (znaczniki HPOS) i istniejące meta — `sprzataj` przywraca dokładnie to.
-	add_option( 'pjo_perf_legacy_zrzut', array( 'posts' => $wpdb->get_results( "SELECT * FROM {$wpdb->posts} WHERE ID IN ({$lista})", ARRAY_A ), 'meta_ids' => array_map( 'intval', $wpdb->get_col( "SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id IN ({$lista})" ) ) ), '', false );
+	add_option( 'fotozlecenia_perf_legacy_zrzut', array( 'posts' => $wpdb->get_results( "SELECT * FROM {$wpdb->posts} WHERE ID IN ({$lista})", ARRAY_A ), 'meta_ids' => array_map( 'intval', $wpdb->get_col( "SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id IN ({$lista})" ) ) ), '', false );
 	foreach ( $ids as $id ) {
 		WP_CLI::runcommand( "wc hpos backfill {$id} --from=hpos --to=posts", array( 'launch' => false, 'return' => 'all', 'exit_error' => false ) );
 	}
@@ -33,18 +33,18 @@ if ( 'kopiuj' === $stage ) {
 	echo 'otwartych w serii: ' . count( $ids ) . ' | w klasycznych tabelach jako shop_order: ' . $w . PHP_EOL;
 } elseif ( 'porownaj' === $stage ) {
 	$ids  = $otwarte();
-	$hpos = $seria( PhotoJob_Duplicates::fetch_active_contacts(), $ids );
+	$hpos = $seria( FotoZlecenia_Duplicates::fetch_active_contacts(), $ids );
 	add_filter( 'pre_option_' . $opcja, static fn () => 'no' );
-	$klasyczne = $seria( PhotoJob_Duplicates::fetch_active_contacts(), $ids );
+	$klasyczne = $seria( FotoZlecenia_Duplicates::fetch_active_contacts(), $ids );
 	$blad      = $wpdb->last_error;
 	remove_all_filters( 'pre_option_' . $opcja );
 	$norm = static fn ( array $rows ): array => array_map( static fn ( $r ) => array( (int) $r['id'], (string) $r['email'], (string) $r['first_name'], (string) $r['last_name'], (string) $r['company'] ), $rows );
 	echo 'błąd SQL w trybie klasycznym: ' . ( '' === $blad ? 'brak' : $blad ) . PHP_EOL;
 	echo 'wierszy HPOS: ' . count( $hpos ) . ' | wierszy klasycznych: ' . count( $klasyczne ) . PHP_EOL;
 	echo 'te same wiersze w tej samej kolejności: ' . ( $norm( $hpos ) === $norm( $klasyczne ) ? 'TAK' : 'NIE' ) . PHP_EOL;
-	echo 'te same klastry dubli: ' . ( PhotoJob_Duplicates::build_clusters( $hpos ) === PhotoJob_Duplicates::build_clusters( $klasyczne ) ? 'TAK' : 'NIE' ) . ' (' . count( PhotoJob_Duplicates::build_clusters( $hpos ) ) . ' zamówień z dublem)' . PHP_EOL;
+	echo 'te same klastry dubli: ' . ( FotoZlecenia_Duplicates::build_clusters( $hpos ) === FotoZlecenia_Duplicates::build_clusters( $klasyczne ) ? 'TAK' : 'NIE' ) . ' (' . count( FotoZlecenia_Duplicates::build_clusters( $hpos ) ) . ' zamówień z dublem)' . PHP_EOL;
 } elseif ( 'sprzataj' === $stage ) {
-	$zrzut = get_option( 'pjo_perf_legacy_zrzut' );
+	$zrzut = get_option( 'fotozlecenia_perf_legacy_zrzut' );
 	if ( ! is_array( $zrzut ) ) {
 		echo 'brak zrzutu — nic nie przywracam' . PHP_EOL;
 		return;
@@ -63,7 +63,7 @@ if ( 'kopiuj' === $stage ) {
 	foreach ( $zrzut['posts'] as $p ) {
 		$zgodne += $p === $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", (int) $p['ID'] ), ARRAY_A ) ? 1 : 0;
 	}
-	delete_option( 'pjo_perf_legacy_zrzut' );
+	delete_option( 'fotozlecenia_perf_legacy_zrzut' );
 	echo 'wpisów przywróconych 1:1: ' . $zgodne . ' z ' . count( $ids ) . ' | skasowane meta z kopii: ' . $meta . ' | meta tych wpisów teraz: ' . (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id IN ({$lista})" ) . ' (przed: ' . count( $zrzut['meta_ids'] ) . ')' . PHP_EOL;
 } else {
 	echo 'użycie: kopiuj | porownaj | sprzataj' . PHP_EOL;

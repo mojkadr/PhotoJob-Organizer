@@ -1,6 +1,11 @@
-# PhotoJob Organizer
+# FotoZlecenia (dawniej PhotoJob Organizer)
 
-**Wersja:** 1.1.0 (Faza A: Fundament rozszerzenia) — czerwiec 2026
+**Wersja:** 2.0.0 — listopad 2026. Historia zmian: `CHANGELOG.md`.
+
+**Przejście z PhotoJob Organizer:** wgraj `releases/fotozlecenia-<wersja>.zip` (Wtyczki → Dodaj → Wyślij) i włącz.
+Aktywacja sama wyłącza PhotoJoba i kopiuje jego dane (ustawienia, licznik numerów wydruków, hasło NAS-a, tabele,
+pracowników) — stan na ekranie FotoZlecenia → Przegląd. Stare dane zostają, folder `photojob-organizer` można potem
+usunąć. Włączony obok stary PhotoJob = FotoZlecenia czekają z komunikatem.
 
 Wtyczka WordPress do organizacji zamówień fotograficznych, kompletacji zdjęć w struktury per zamówienie i generowania raportów księgowych. Zaprojektowana dla studia fotograficznego sprzedającego odbitki przez WooCommerce.
 

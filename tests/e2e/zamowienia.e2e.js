@@ -1,12 +1,12 @@
-// Lista zamówień PhotoJoba w prawdziwej przeglądarce (staging `foto.` z danymi z tests/staging/perf-dane.php):
+// Lista zamówień FotoZleceń w prawdziwej przeglądarce (staging `foto.` z danymi z tests/staging/perf-dane.php):
 // licznik i stronicowanie z jednego zapytania (paginate), rozwinięcie wiersza (AJAX pozycji z kategoriami
-// i miniaturą), duble oznaczone, 0 błędów JS na ekranie PhotoJoba.
+// i miniaturą), duble oznaczone, 0 błędów JS na ekranie FotoZleceń.
 //   NODE_PATH=D:\CLAUDE\node-tools\node_modules node tests/e2e/zamowienia.e2e.js <plik-ciasteczek> <katalog-zrzutów> [edge|firefox] [oczekiwana-liczba-w-miesiącu]
 const fs = require('fs');
 const path = require('path');
 const { chromium, firefox } = require('playwright-core');
 
-const BASE = 'https://foto.margol.xce.pl/wp-admin/admin.php?page=photojob-orders';
+const BASE = 'https://foto.margol.xce.pl/wp-admin/admin.php?page=fotozlecenia-orders';
 const [cookieFile, shotDir, engine = 'edge', expectMonth = ''] = process.argv.slice(2);
 let fails = 0;
 const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'OK  ' : 'FAIL'} ${label}${ok ? '' : ` — ${detail}`}`); if (!ok) fails++; };
@@ -51,7 +51,7 @@ const day = (d) => d.toISOString().slice(0, 10);
   await page.goto(`${BASE}&date_from=${day(new Date(now - 730 * 864e5))}&date_to=${day(now)}&paged=20`);
   const total = Number((await page.locator('.pjo-dashboard .title-count').innerText()).replace(/\D/g, ''));
   check('2 lata: licznik ≥ 1400 (cała seria), strona 20 ma 30 wierszy, bieżąca = 20', total >= 1400 && (await page.locator('.pjo-orders-table tbody tr[class^="status-wc-"]').count()) === 30 && (await page.locator('.tablenav-pages .current').first().innerText()) === '20', String(total));
-  check('0 błędów JS na ekranie PhotoJoba', errors.length === 0, JSON.stringify(errors));
+  check('0 błędów JS na ekranie FotoZleceń', errors.length === 0, JSON.stringify(errors));
 
   await browser.close();
   console.log(`\n${fails} porażek`);

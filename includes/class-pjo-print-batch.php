@@ -1,24 +1,24 @@
 <?php
 /**
- * PhotoJob_Print_Batch — numeracja i rejestr wydruków (Faza C #4).
+ * FotoZlecenia_Print_Batch — numeracja i rejestr wydruków (Faza C #4).
  *
  * Numer wg schematu: YY + inicjały firmy + litera sezonu + GLOBALNY licznik.
  *   2026 / "Zielony i Niebieski Motylek" / Wiosenna / 1  →  26ZiNMW1
  *
- * Licznik (pjo_print_batch_seq) jest GLOBALNY i nigdy się nie resetuje —
+ * Licznik (fotozlecenia_print_batch_seq) jest GLOBALNY i nigdy się nie resetuje —
  * końcówka numeru zawsze unikalna w całym systemie (decyzja 2026-06-18).
  *
- * @package PhotoJob_Organizer
+ * @package FotoZlecenia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class PhotoJob_Print_Batch {
+class FotoZlecenia_Print_Batch {
 
-    const SEQ_OPTION = 'pjo_print_batch_seq';
-    const START_OPTION = 'pjo_print_start_number';
+    const SEQ_OPTION = 'fotozlecenia_print_batch_seq';
+    const START_OPTION = 'fotozlecenia_print_start_number';
 
     /**
      * Numer startowy numeracji (z ustawień, default 1).
@@ -121,7 +121,7 @@ class PhotoJob_Print_Batch {
      */
     public static function save( $data ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_print_batches';
+        $table = $wpdb->prefix . 'fotozlecenia_print_batches';
         $row = array(
             'number'          => $data['number'],
             'client_initials' => $data['client_initials'] ?? '',
@@ -139,7 +139,7 @@ class PhotoJob_Print_Batch {
 
     public static function get_by_number( $number ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_print_batches';
+        $table = $wpdb->prefix . 'fotozlecenia_print_batches';
         return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE number=%s", $number ), ARRAY_A );
     }
 
@@ -150,7 +150,7 @@ class PhotoJob_Print_Batch {
      */
     public static function recent( $limit = 25 ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_print_batches';
+        $table = $wpdb->prefix . 'fotozlecenia_print_batches';
         $limit = max( 1, min( 200, (int) $limit ) );
         return (array) $wpdb->get_results(
             "SELECT number, qnap_path, order_ids, file_count, created_at FROM {$table} ORDER BY id DESC LIMIT {$limit}",
@@ -170,7 +170,7 @@ class PhotoJob_Print_Batch {
      */
     public static function append_record( $number, $order_ids, $added_files, $qnap_path = '' ) {
         global $wpdb;
-        $table = $wpdb->prefix . 'pjo_print_batches';
+        $table = $wpdb->prefix . 'fotozlecenia_print_batches';
         $row = self::get_by_number( $number );
         $new_ids = array_map( 'absint', (array) $order_ids );
         if ( ! $row ) {
