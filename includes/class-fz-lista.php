@@ -51,6 +51,30 @@ class FotoZlecenia_Lista {
         return null === $b ? null : '<=' . $b;
     }
 
+    /**
+     * Komunikat po „Usuń zaznaczone”: ile poszło do kosza Woo, ile zamówień z galerii usunięto i każdy odmówiony z powodem.
+     *
+     * @param int                                                    $kosz       zamówienia sklepu w koszu
+     * @param array<int, string>                                     $woo_bledy  numer → powód
+     * @param array{usuniete: int[], bledy: array<string, string>}    $galerie    wynik FotoWyboru (błędy: numer z listy → powód)
+     */
+    public static function podsumowanie_usuwania( $kosz, array $woo_bledy, array $galerie ) {
+        $czesci = array();
+        if ( $kosz > 0 ) {
+            $czesci[] = sprintf( 'Do kosza WooCommerce: %d (przywrócisz w WooCommerce → Zamówienia → Kosz).', $kosz );
+        }
+        if ( array() !== $galerie['usuniete'] ) {
+            $czesci[] = sprintf( 'Usunięte zamówienia z galerii: %d.', count( $galerie['usuniete'] ) );
+        }
+        foreach ( $woo_bledy as $nr => $powod ) {
+            $czesci[] = sprintf( 'Nie usunięto #%d: %s', $nr, $powod );
+        }
+        foreach ( $galerie['bledy'] as $numer => $powod ) {
+            $czesci[] = sprintf( 'Nie usunięto zamówienia z galerii #%s: %s', $numer, $powod );
+        }
+        return array() === $czesci ? 'Nic nie usunięto.' : implode( ' ', $czesci );
+    }
+
     /** Czas z bazy FotoWyboru (`Y-m-d H:i:s`, GMT) → znacznik czasu; nieczytelny = 0. */
     public static function ts( $gmt ) {
         $t = strtotime( (string) $gmt . ' UTC' );

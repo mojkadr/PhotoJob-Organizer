@@ -1,5 +1,23 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.5.0] — 2026-11-25 — „Usuń zaznaczone” na liście zamówień
+
+### Added
+- Przycisk **„Usuń zaznaczone”** w pasku zaznaczonych (np. zamówienia testowe), z pytaniem, co się stanie. Zamówienia
+  sklepu i spoza sklepu → kosz WooCommerce (WooCommerce → Zamówienia → Kosz). Zamówienia z galerii usuwa FotoWybór
+  (kontrakt `usun_z_galerii`, API zleceń 3): najpierw w kasie — z kasy Woo do kosza, z Fluent Carta na stałe jego API
+  (prawdziwego opłaconego zamówienia FC nie usuwa, testowe zawsze), pakiet z góry wraca do wolnych — potem jego dane;
+  moduł wydający zapomina wydania. Odmowa kasy = zamówienie zostaje, powód w komunikacie nad listą (po odświeżeniu).
+  Usunięte zamówienia z galerii znikają ze znaczników „w paczce” (pliki paczki na NAS-ie zostają).
+- Wymaga FotoWyboru 0.2.2 (`API_ZLECENIA` 3); starszy = komunikat „Zaktualizuj FotoWybór”, nic nie znika.
+
+### Pomiar
+- `tests/run.php` 87 OK, kontrole negatywne 34/34; FotoWybór: 1502 OK, 5 nowych kontroli usuwania padają.
+- Staging `foto.`: `usuwanie.e2e.js` Edge i Firefox po 8/8 — podrobiony nonce → 403, nic nie znika; z pięciu zaznaczonych
+  sklep i galeria z kasy Woo w koszu, FC testowe usunięte w FC, pakiet z góry usunięty i pakiet sesji wolny, FC „na żywo”
+  opłacone — odmowa FC z numerem z listy, wiersz zostaje (odczyt z bazy: `usuwanie-staging.php stan`). Kontrola
+  negatywna E2E (FotoWybór kasuje mimo odmowy kasy) → 2 porażki. Pliki na serwerze = repo (327/327).
+
 ## [2.4.0] — 2026-11-25 — Jedna lista zamówień, miniatury z NAS-a, działający filtr dat
 
 ### Changed

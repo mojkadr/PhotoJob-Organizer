@@ -126,6 +126,7 @@ class FotoZlecenia_Plugin {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-pjo-orders-dashboard.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-galerie-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-galerie.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-usuwanie.php';
         }
     }
 
@@ -205,6 +206,7 @@ class FotoZlecenia_Plugin {
             FotoZlecenia_Orders_Dashboard::get_instance();
             FotoZlecenia_Galerie_Page::get_instance();
             FotoZlecenia_Miniatury::boot();
+            FotoZlecenia_Usuwanie::boot();
         }
     }
 

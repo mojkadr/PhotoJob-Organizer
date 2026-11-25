@@ -14,6 +14,11 @@ i pakietu z góry — wiersz wpleciony po dacie (stronicowanie zostaje po zamów
 wpłaty, „Potwierdź wpłatę” per zamówienie, zaznaczone → folder druku (sklep i galerie pod jednym numerem, pliki galerii
 kopiowane połączeniem FotoPanelu z NAS-em). Kontrakt: README FotoPanelu, „Kontrakt FotoWybór → FotoZlecenia” (API 2).
 
+**Usuń zaznaczone (2.5.0):** zaznaczone zamówienia (np. testowe) usuwa przycisk w pasku zaznaczonych. Sklep i spoza
+sklepu → kosz WooCommerce (do przywrócenia), zamówienia z galerii usuwa FotoWybór: najpierw w kasie (Woo do kosza, Fluent Cart
+na stałe — prawdziwego opłaconego FC nie usunie, testowe tak; pakiet z góry wraca do wolnych), potem swoje dane. Odmowa =
+zamówienie zostaje, powód w komunikacie nad listą.
+
 **Miniatury z NAS-a (2.4.0):** rozwinięte zamówienie pokazuje miniaturę każdej pozycji — z galerii gotową miniaturę
 FotoPanelu, a pozycja sklepu albo spoza sklepu bez obrazka produktu miniaturę z pliku w magazynie na NAS-ie (po nazwie,
 jak paczka druku; pobranie raz, potem z chronionego cache). Produkt nie musi mieć zdjęcia w Mediach.
@@ -181,6 +186,8 @@ Staging `foto.margol.xce.pl` (pliki z `tests/staging/` do katalogu domowego, `wp
     NODE_PATH=… node tests/e2e/lista.e2e.js <ciasteczka> <zrzuty> <A_WOO> <A_GAL> <B_GAL> <C_WOO> [edge|firefox]  # po każdym przebiegu nowe prepare
     wp eval-file ~/stronicowanie-staging.php prepare | cleanup    # 25 zamówień sklepu + 3 z galerii na granicach stron
     NODE_PATH=… node tests/e2e/stronicowanie.e2e.js <ciasteczka> <OD> <DO> <G1> <G2> <G3> [edge|firefox]
+    wp eval-file ~/usuwanie-staging.php prepare | stan | cleanup  # W sklep, A galeria Woo, F FC testowe, L FC opłacone, P pakiet
+    NODE_PATH=… node tests/e2e/usuwanie.e2e.js <ciasteczka> <zrzuty> <W_WOO> <A_WOO> <A_GAL> <F_GAL> <L_GAL> <P_GAL> [edge|firefox]
 
 Strona z prawdziwymi danymi (np. `sesje.mojkadr.eu`) — tylko odczyt, blokada zapisu od startu WordPressa:
 

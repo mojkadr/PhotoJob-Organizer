@@ -37,6 +37,8 @@ $cases = array(
 	array( 'includes/class-fz-fotopanel.php', " || 'fotozlecenia-galerie' === \$strona", '', 'Moduł: stary adres zamówień z galerii bez aktywnej zakładki' ),
 	array( 'includes/class-fz-lista.php', "            return \$a . '...' . \$b;", "            return '>=' . \$a . '...' . \$b;", 'Lista: zakres dat w zapisie, który Woo pomija (filtr Od/Do nie działa — jak do 2.3.0)' ),
 	array( 'includes/class-fz-lista.php', "&& checkdate( (int) \$m[2], (int) \$m[3], (int) \$m[1] )", '', 'Lista: nieistniejąca data (31.02) przesuwa granicę zakresu na marzec' ),
+	array( 'includes/class-fz-lista.php', "        foreach ( \$galerie['bledy'] as \$numer => \$powod ) {\n            \$czesci[] = sprintf( 'Nie usunięto zamówienia z galerii #%s: %s', \$numer, \$powod );\n        }\n", '', 'Usuwanie: odmowa kasy (opłacone zamówienie FC) przemilczana — fotograf myśli, że usunął' ),
+	array( 'includes/class-fz-lista.php', " (przywrócisz w WooCommerce → Zamówienia → Kosz).", '.', 'Usuwanie: brak informacji, że zamówienie sklepu da się przywrócić z kosza' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

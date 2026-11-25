@@ -746,6 +746,8 @@ class FotoZlecenia_Orders_Dashboard {
                 <button type="button" class="button" id="pjo-pack-append">➕ <?php _e( 'Dodaj', 'fotozlecenia' ); ?></button>
                 <span style="margin:0 4px;color:#aaa;">|</span>
                 <button type="button" class="button" id="pjo-pack-link">📦 <?php _e( 'Połącz w grupę pakowania', 'fotozlecenia' ); ?></button>
+                <span style="margin:0 4px;color:#aaa;">|</span>
+                <button type="button" class="button button-link-delete" id="pjo-usun" data-fz-usun>🗑 <?php _e( 'Usuń zaznaczone', 'fotozlecenia' ); ?></button>
                 <span id="pjo-pack-result" style="margin-left:8px;font-size:12px;"></span>
             </div>
             <?php endif; ?>
@@ -1072,6 +1074,44 @@ class FotoZlecenia_Orders_Dashboard {
                     })
                     .catch(function(e){ packLinkBtn.disabled = false; res.innerHTML = '<span class="pjo-st-error">❌ ' + esc(e.message) + '</span>'; });
             });
+            // 2.5.0: „Usuń zaznaczone” (np. zamówienia testowe). Wynik zostaje po odświeżeniu (sessionStorage), nad listą.
+            var usunBtn = document.getElementById('pjo-usun');
+            if (usunBtn) usunBtn.addEventListener('click', function() {
+                var b = selectedBuild();
+                var n = b.woo.length + b.galeria.length;
+                if (n < 1) return;
+                if (!confirm('Usunąć zaznaczone zamówienia (' + n + ')?\n\n• Zamówienia sklepu i spoza sklepu trafią do kosza WooCommerce — przywrócisz je w WooCommerce → Zamówienia → Kosz.\n• Zamówienia z galerii znikną z FotoWyboru. Ich zamówienie w Fluent Carcie usuwa się na stałe (prawdziwego opłaconego Fluent Cart nie usunie), z kasy WooCommerce idzie do kosza.\n• Linki do wydanych zdjęć cyfrowych tych zamówień wygasną.')) return;
+                var res = document.getElementById('pjo-pack-result');
+                usunBtn.disabled = true; res.textContent = '⏳ Usuwam…';
+                var fd = new FormData();
+                fd.append('action', 'fotozlecenia_usun_zamowienia');
+                fd.append('nonce', nonce);
+                appendBuild(fd, b);
+                fetch(ajaxUrl, { method:'POST', credentials:'same-origin', body:fd })
+                    .then(function(r){ return r.json(); })
+                    .then(function(j){
+                        usunBtn.disabled = false;
+                        if (!j.success) { res.innerHTML = '<span class="pjo-st-error">❌ ' + esc(j.data && j.data.message ? j.data.message : 'Błąd') + '</span>'; return; }
+                        var zapamietane = true;
+                        try { sessionStorage.setItem('fzUsunWynik', JSON.stringify({ tekst: j.data.tekst, bledy: j.data.bledy })); } catch (e) { zapamietane = false; }
+                        // Bez pamięci sesji (tryb prywatny) wynik zostaje w pasku, a listę odświeża się ręcznie.
+                        res.textContent = j.data.tekst + (zapamietane ? ' — odświeżam…' : ' — odśwież stronę, żeby zobaczyć listę.');
+                        if (zapamietane) setTimeout(function(){ location.reload(); }, 1200);
+                    })
+                    .catch(function(e){ usunBtn.disabled = false; res.innerHTML = '<span class="pjo-st-error">❌ ' + esc(e.message) + '</span>'; });
+            });
+            (function pokazWynikUsuwania() {
+                var w = null;
+                try { w = JSON.parse(sessionStorage.getItem('fzUsunWynik') || 'null'); sessionStorage.removeItem('fzUsunWynik'); } catch (e) { w = null; }
+                if (!w) return;
+                var box = document.createElement('div');
+                box.className = 'notice inline ' + (w.bledy ? 'notice-warning' : 'notice-success');
+                box.setAttribute('data-fz-usun-wynik', w.bledy ? 'bledy' : 'ok');
+                box.innerHTML = '<p>' + esc(w.tekst) + '</p>';
+                var h1 = document.querySelector('.pjo-dashboard h1');
+                if (h1) h1.parentNode.insertBefore(box, h1.nextSibling);
+            })();
+
             // Rozłączenie — klik w badge grupy
             document.addEventListener('click', function(e) {
                 var b = e.target.closest ? e.target.closest('.pjo-pack-badge') : null;

@@ -127,6 +127,15 @@ class FotoZlecenia_Galerie_Druk {
         return array_map( 'strval', (array) get_option( self::BUILT_OPTION, array() ) );
     }
 
+    /** Usunięte zamówienia z galerii znikają ze znaczników „w paczce” (rekord paczki i pliki na NAS-ie zostają). @param int[] $ids */
+    public static function zapomnij( array $ids ) {
+        $mapa = self::zbudowane();
+        $po   = array_diff_key( $mapa, array_flip( array_map( 'intval', $ids ) ) );
+        if ( count( $po ) !== count( $mapa ) ) {
+            update_option( self::BUILT_OPTION, $po, false );
+        }
+    }
+
     private static function nowy_numer( array $zamowienia ) {
         $ctx = self::kontekst( $zamowienia );
         return FotoZlecenia_Print_Batch::generate_number( $ctx['client'], $ctx['season'], $ctx['year'] )['number'];

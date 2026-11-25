@@ -34,6 +34,11 @@ t_assert( 'zakres dat: od północy „Od” do 23:59:59 „Do” w strefie stro
 t_assert( 'zakres dat: tylko „Od” → „>=”, tylko „Do” → „<=”', array( FotoZlecenia_Lista::zakres_dat( '2026-11-01', '', $tz ), FotoZlecenia_Lista::zakres_dat( '', '2026-11-25', $tz ) ), array( '>=' . gmmktime( 23, 0, 0, 10, 31, 2026 ), '<=' . gmmktime( 22, 59, 59, 11, 25, 2026 ) ) );
 t_assert( 'error: data nie istnieje (31.02), inny zapis, doklejony tekst → bez tej granicy; obie złe → bez zakresu', array( FotoZlecenia_Lista::zakres_dat( '2026-02-31', '2026-11-25', $tz ), FotoZlecenia_Lista::zakres_dat( '25.11.2026', "2026-11-25' OR 1", $tz ) ), array( '<=' . gmmktime( 22, 59, 59, 11, 25, 2026 ), null ) );
 
+/* --- komunikat po „Usuń zaznaczone” (2.5.0) */
+t_assert( 'usuwanie: kosz Woo z podpowiedzią, gdzie przywrócić, i liczba usuniętych z galerii', FotoZlecenia_Lista::podsumowanie_usuwania( 2, array(), array( 'usuniete' => array( 5, 6, 7 ), 'bledy' => array() ) ), 'Do kosza WooCommerce: 2 (przywrócisz w WooCommerce → Zamówienia → Kosz). Usunięte zamówienia z galerii: 3.' );
+t_assert( 'error: każda odmowa z numerem i powodem (np. Fluent Cart nie usuwa opłaconego)', FotoZlecenia_Lista::podsumowanie_usuwania( 0, array( 2350 => 'WooCommerce nie przeniósł zamówienia do kosza.' ), array( 'usuniete' => array(), 'bledy' => array( '29' => 'Order 29 cannot be deleted due to its current payment status: paid.', 'P61' => 'Nie ma takiego zamówienia z galerii.' ) ) ), 'Nie usunięto #2350: WooCommerce nie przeniósł zamówienia do kosza. Nie usunięto zamówienia z galerii #29: Order 29 cannot be deleted due to its current payment status: paid. Nie usunięto zamówienia z galerii #P61: Nie ma takiego zamówienia z galerii.' );
+t_assert( 'nic nie przeszło i nic nie odmówiło → „Nic nie usunięto.”', FotoZlecenia_Lista::podsumowanie_usuwania( 0, array(), array( 'usuniete' => array(), 'bledy' => array() ) ), 'Nic nie usunięto.' );
+
 /* --- czas i okno strony */
 t_assert( 'czas z bazy FotoWyboru = GMT', FotoZlecenia_Lista::ts( '2026-11-24 10:00:00' ), gmmktime( 10, 0, 0, 11, 24, 2026 ) );
 t_assert( 'error: nieczytelna data → 0 (na koniec listy, nie wywraca strony)', FotoZlecenia_Lista::ts( 'jutro rano?' ), 0 );

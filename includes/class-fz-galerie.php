@@ -161,6 +161,19 @@ class FotoZlecenia_Galerie {
         return \FotoWybor\Sprzedaz\Api\zamowienia_do_zlecen( $args );
     }
 
+    /**
+     * Usunięcie zamówień z galerii (2.5.0, API zleceń 3) — FotoWybór usuwa najpierw w kasie, potem swoje dane.
+     *
+     * @param int[] $ids
+     * @return array{usuniete: int[], bledy: array<int, string>}|WP_Error
+     */
+    public static function usun( array $ids ) {
+        if ( ! self::dostepne() || \FotoWybor\Sprzedaz\Api\API_ZLECENIA < 3 || ! function_exists( 'FotoWybor\Sprzedaz\Api\usun_z_galerii' ) ) {
+            return new WP_Error( 'fotozlecenia_stary_fotowybor', __( 'Usuwanie zamówień z galerii wymaga FotoWyboru 0.2.2 lub nowszego.', 'fotozlecenia' ) );
+        }
+        return \FotoWybor\Sprzedaz\Api\usun_z_galerii( $ids );
+    }
+
     /** @return true|WP_Error */
     public static function potwierdz( $id, $kto ) {
         if ( ! self::dostepne() ) {
