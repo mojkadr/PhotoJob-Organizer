@@ -476,6 +476,58 @@ class FotoZlecenia_QNAP_Client {
     }
 
     /**
+     * Indeks magazynu dla miniatur (2.4.0): plik cache bez względu na wiek (zdjęcia w magazynie się nie przenoszą,
+     * a pełne skanowanie trwa); bez cache — jedno skanowanie pod blokadą, równoległe żądania czekają i czytają wynik.
+     *
+     * @return array<string, array{dir: string, file: string}>
+     */
+    public function cached_or_build_index( $root ) {
+        $file = $this->index_cache_file( $root );
+        $map  = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+        if ( is_array( $map ) ) {
+            return $map;
+        }
+        $lock = fopen( $file . '.lock', 'c' );
+        if ( false === $lock || ! flock( $lock, LOCK_EX ) ) {
+            return array();
+        }
+        $map = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+        $map = is_array( $map ) ? $map : $this->index_source_files( $root, true );
+        flock( $lock, LOCK_UN );
+        fclose( $lock );
+        return $map;
+    }
+
+    /**
+     * Pobranie jednego pliku z NAS-a prosto na dysk (bez trzymania 26 MB w pamięci). Sukces = HTTP 200 i niepusty
+     * plik; czy to obraz, sprawdza dopiero edytor obrazów (NAS potrafi oddać JSON z błędem i kodem 200).
+     */
+    public function download_to( $dir, $file, $target ) {
+        if ( ! $this->login() ) {
+            return false;
+        }
+        $url = $this->base_url() . '/cgi-bin/filemanager/utilRequest.cgi?' . $this->build_query( array( 'func' => 'download', 'sid' => $this->sid, 'isfolder' => 0, 'compress' => 0, 'source_path' => $dir, 'source_file' => $file, 'source_total' => 1 ) );
+        $fh  = fopen( $target, 'wb' );
+        if ( false === $fh ) {
+            $this->last_error = __( 'Nie da się zapisać pliku tymczasowego.', 'fotozlecenia' );
+            return false;
+        }
+        $ch = curl_init( $url );
+        curl_setopt_array( $ch, array( CURLOPT_FILE => $fh, CURLOPT_SSL_VERIFYPEER => $this->verify_ssl, CURLOPT_SSL_VERIFYHOST => $this->verify_ssl ? 2 : 0, CURLOPT_TIMEOUT => 120, CURLOPT_CONNECTTIMEOUT => 12, CURLOPT_FOLLOWLOCATION => false ) );
+        curl_exec( $ch );
+        $errno = curl_errno( $ch );
+        $code  = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
+        $err   = curl_error( $ch );
+        curl_close( $ch );
+        fclose( $fh );
+        if ( $errno || 200 !== $code || 0 === (int) filesize( $target ) ) {
+            $this->last_error = $errno ? sprintf( __( 'Błąd cURL #%d: %s', 'fotozlecenia' ), $errno, $err ) : sprintf( __( 'NAS nie oddał pliku (HTTP %d).', 'fotozlecenia' ), $code );
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Wyczyść trwały cache indeksu magazynu (po dodaniu nowych sesji).
      */
     public function clear_source_index( $root ) {

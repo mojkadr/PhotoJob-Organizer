@@ -9,8 +9,8 @@ $cases = array(
 	array( 'includes/class-pjo-qnap-client.php', "                'password'   => (string) ( \$fp['password'] ?? '' ),", "                'password'   => '' !== (string) ( \$fp['password'] ?? '' ) ? (string) \$fp['password'] : (string) \$haslo_wlasne,", 'NAS: nieskonfigurowany FotoPanel po cichu zastąpiony starym hasłem FotoZleceń' ),
 	array( 'includes/class-fz-fotopanel.php', "            'file'         => (string) \$file, // Licencja i aktualizacje — jak FotoWybór.\n", '', 'Moduł: bez pliku wtyczki — FotoZlecenia bez licencji i aktualizacji FotoPanelu' ),
 	array( 'includes/class-fz-fotopanel.php', "return \$przyjety && \$widzi_fotopanel ? self::MENU : 'fotozlecenia';", "return \$przyjety ? self::MENU : 'fotozlecenia';", 'Moduł: pracownik recepcji wrzucony pod menu FotoPanelu, którego nie widzi' ),
-	array( 'includes/class-fz-fotopanel.php', "        if ( 'fotozlecenia-orders' === \$strona ) {\n            return self::STRONA;\n        }\n", '', 'Moduł: po filtrze zamówień żadna zakładka nie jest aktywna' ),
-	array( 'includes/class-fz-fotopanel.php', "'fotozlecenia-galerie', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", "'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", 'Moduł: „Zamówienia z galerii” jako druga pozycja w menu FotoPanelu' ),
+	array( 'includes/class-fz-fotopanel.php', "        if ( 'fotozlecenia-orders' === \$strona || 'fotozlecenia-galerie' === \$strona ) {\n            return self::STRONA;\n        }\n", '', 'Moduł: po filtrze zamówień żadna zakładka nie jest aktywna' ),
+	array( 'includes/class-fz-fotopanel.php', "'fotozlecenia-galerie', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", "'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", 'Moduł: stary adres „Zamówienia z galerii” jako druga pozycja „Zamówienia” w menu FotoPanelu' ),
 	array( 'includes/class-pjo-duplicates.php', "\$email = strtolower( trim( (string) \$r['email'] ) );", "\$email = (string) \$r['email'];", 'Duble: „Anna@Example.com” i „anna@example.com” to różni klienci' ),
 	array( 'includes/class-pjo-duplicates.php', "            if ( \$name === '' ) {\n                \$name = self::normalize_name( \$r['company'] );\n            }\n", '', 'Duble: zamówienia firmy bez imienia i nazwiska nie łączą się' ),
 	array( 'includes/class-pjo-duplicates.php', "        \$name = preg_replace( '/\\s+/u', ' ', \$name );\n", '', 'Duble: „Anna  Nowak” (podwójna spacja z formularza) i „Anna Nowak” to różne osoby' ),
@@ -26,6 +26,17 @@ $cases = array(
 	array( 'includes/class-fz-galerie-druk.php', "            if ( true === \$client->exists( \$cel ) ) {", "            if ( false ) {", 'Galerie: powtórka paczki kopiuje pliki drugi raz' ),
 	array( 'includes/class-fz-galerie.php', "\$wzor = '/(?:zam[oó]wieni\\w*|nr|numer)\\.?\\s*[:#]?\\s*' . preg_quote(", "\$wzor = '/(?<!\\d)' . preg_quote(", 'Galerie: goły numer kasy (11) łapie się na numer rachunku albo datę w wyciągu' ),
 	array( 'includes/class-pjo-print-batch.php', "            if ( preg_match( '/^G?[1-9]\\d*\$/', \$id ) ) {", "            if ( ctype_digit( \$id ) && \$id !== '0' ) {", 'Paczka: zamówienia z galerii (G12) gubione w rekordzie paczki' ),
+	array( 'includes/class-fz-lista.php', "            if ( 'woo' === \$z['kasa'] ) {", "            if ( false ) {", 'Lista: zamówienie z galerii z kasy Woo dwa razy na liście (wiersz sklepu i osobny)' ),
+	array( 'includes/class-fz-lista.php', "        if ( '1' === (string) ( \$f['wants_invoice'] ?? '' ) ) {\n            return false;\n        }\n", '', 'Lista: filtr „chce FV” pokazuje zamówienia z galerii (nie mają FV)' ),
+	array( 'includes/class-fz-lista.php', "( null === \$gorna || \$ts < \$gorna )", "( null === \$gorna || \$ts <= \$gorna )", 'Lista: zamówienie z galerii na granicy stron pokazane na dwóch stronach' ),
+	array( 'includes/class-fz-lista.php', "        foreach ( array_slice( \$galerie, \$i ) as \$z ) {\n            \$out[] = array( 'typ' => 'galeria', 'dane' => \$z );\n        }\n", '', 'Lista: zamówienia z galerii starsze od zamówień sklepu na stronie znikają' ),
+	array( 'includes/class-fz-lista.php', "        if ( '' !== \$status && ( self::STATUS_WC[ \$status ] ?? '' ) !== \$z['status'] ) {", "        if ( false ) {", 'Lista: filtr statusu nie działa na zamówieniach z galerii' ),
+	array( 'includes/class-fz-miniatury.php', "return 'd' === \$raw ? 'd' : 'm';", "return (string) \$raw;", 'Miniatury: wielkość z adresu trafia do nazwy pliku (ścieżka z adresu na dysku)' ),
+	array( 'includes/class-fz-miniatury.php', "sha1( rtrim( (string) \$dir, '/' ) . '/' . (string) \$file )", "sha1( (string) \$file )", 'Miniatury: ten sam IMG_0412 z dwóch sesji pokazuje cudze zdjęcie' ),
+	array( 'includes/class-fz-miniatury.php', "! is_array( \$wpis ) || '' === (string) ( \$wpis['dir'] ?? '' ) || ", "! is_array( \$wpis ) || ", 'Miniatury: wpis indeksu bez folderu → pobieranie z NAS-a pustej ścieżki' ),
+	array( 'includes/class-fz-fotopanel.php', " || 'fotozlecenia-galerie' === \$strona", '', 'Moduł: stary adres zamówień z galerii bez aktywnej zakładki' ),
+	array( 'includes/class-fz-lista.php', "            return \$a . '...' . \$b;", "            return '>=' . \$a . '...' . \$b;", 'Lista: zakres dat w zapisie, który Woo pomija (filtr Od/Do nie działa — jak do 2.3.0)' ),
+	array( 'includes/class-fz-lista.php', "&& checkdate( (int) \$m[2], (int) \$m[3], (int) \$m[1] )", '', 'Lista: nieistniejąca data (31.02) przesuwa granicę zakresu na marzec' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

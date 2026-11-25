@@ -1,6 +1,7 @@
 <?php
 /**
- * Staging `foto.` — zamówienia z galerii w FotoZleceniach (E2E: tests/e2e/galerie.e2e.js):
+ * Staging `foto.` — zamówienie z galerii do ręcznego testu A1 (od 2.4.0 na wspólnej liście „Zamówienia”; automat:
+ * tests/e2e/lista.e2e.js z lista-staging.php):
  *   wp eval-file ~/galerie-staging.php prepare  → blokada maili strony, folder paczek na test (`TEST druk`), sesja
  *                                               z folderu `TEST sesja` na NAS-ie, koszyk (2 odbitki + karta + dodatek),
  *                                               zamówienie WooCommerce „Wstrzymane” (przelew), zamówienie sprzedaży;

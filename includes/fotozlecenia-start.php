@@ -112,6 +112,10 @@ class FotoZlecenia_Plugin {
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-galerie-druk.php';
 
+        // Wspólna lista zamówień i miniatury z NAS-a (2.4.0).
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-lista.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-miniatury.php';
+
         // Moduł FotoPanelu (2.2.0): menu, licencja i aktualizacje rdzenia.
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-fotopanel.php';
 
@@ -121,6 +125,7 @@ class FotoZlecenia_Plugin {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-pjo-settings.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-pjo-orders-dashboard.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-galerie-page.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-galerie.php';
         }
     }
 
@@ -199,6 +204,7 @@ class FotoZlecenia_Plugin {
             FotoZlecenia_Settings::get_instance();
             FotoZlecenia_Orders_Dashboard::get_instance();
             FotoZlecenia_Galerie_Page::get_instance();
+            FotoZlecenia_Miniatury::boot();
         }
     }
 

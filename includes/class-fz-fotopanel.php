@@ -26,16 +26,15 @@ class FotoZlecenia_FotoPanel {
     const MENU_CAP     = 'manage_options';         // Uprawnienie menu FotoPanelu (rdzeń: MENU_CAPABILITY).
     const REQUIRES_API = 1;                        // Rejestr modułów + `FotoPanel\Qnap\client` (API v1).
 
-    /** Zakładki: adres strony → nazwa. Pierwsza = strona modułu (Zamówienia). */
+    /** Zakładki: adres strony → nazwa. Pierwsza = strona modułu (Zamówienia — sklep i galerie na jednej liście, 2.4.0). */
     const ZAKLADKI = array(
         self::STRONA                     => 'Zamówienia',
-        'fotozlecenia-galerie'           => 'Zamówienia z galerii',
         'fotozlecenia-accounting-report' => 'Raport księgowy',
         'fotozlecenia-settings'          => 'Ustawienia',
         'fotozlecenia'                   => 'Przegląd',
     );
 
-    /** Ekrany schowane w menu FotoPanelu; `fotozlecenia-orders` = Zamówienia po filtrach i akcjach. */
+    /** Ekrany schowane w menu FotoPanelu; `fotozlecenia-orders` = Zamówienia po filtrach i akcjach, `fotozlecenia-galerie` = stary adres listy. */
     const SCHOWANE = array( 'fotozlecenia', 'fotozlecenia-orders', 'fotozlecenia-galerie', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );
 
     private static $przyjety = false;
@@ -55,10 +54,10 @@ class FotoZlecenia_FotoPanel {
         );
     }
 
-    /** Zakładka aktywna dla adresu strony; Zamówienia po filtrach (`fotozlecenia-orders`) = zakładka Zamówienia. */
+    /** Zakładka aktywna dla adresu strony; Zamówienia po filtrach i stary adres zamówień z galerii = zakładka Zamówienia. */
     public static function aktywna( $strona ) {
         $strona = (string) $strona;
-        if ( 'fotozlecenia-orders' === $strona ) {
+        if ( 'fotozlecenia-orders' === $strona || 'fotozlecenia-galerie' === $strona ) {
             return self::STRONA;
         }
 

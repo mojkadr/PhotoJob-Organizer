@@ -26,7 +26,9 @@ if ( is_file( $rejestr ) ) {
 }
 
 t_assert( 'zakładka: Zamówienia po filtrach (`fotozlecenia-orders`) = Zamówienia', FotoZlecenia_FotoPanel::aktywna( 'fotozlecenia-orders' ), FotoZlecenia_FotoPanel::STRONA );
-t_assert( 'zakładka: Zamówienia z galerii', FotoZlecenia_FotoPanel::aktywna( 'fotozlecenia-galerie' ), 'fotozlecenia-galerie' );
+t_assert( 'zakładka: stary adres „Zamówienia z galerii” = Zamówienia (jedna lista od 2.4.0)', FotoZlecenia_FotoPanel::aktywna( 'fotozlecenia-galerie' ), FotoZlecenia_FotoPanel::STRONA );
+t_assert( 'zakładki: bez osobnej „Zamówienia z galerii”', array_values( FotoZlecenia_FotoPanel::ZAKLADKI ), array( 'Zamówienia', 'Raport księgowy', 'Ustawienia', 'Przegląd' ) );
+t_assert( 'stary adres zamówień z galerii schowany w menu FotoPanelu (inaczej druga pozycja „Zamówienia”)', in_array( 'fotozlecenia-galerie', FotoZlecenia_FotoPanel::SCHOWANE, true ), true );
 t_assert( 'zakładka: obcy ekran = żadna', FotoZlecenia_FotoPanel::aktywna( 'fotowybor' ), '' );
 
 $bez_menu = array_diff( array_keys( FotoZlecenia_FotoPanel::ZAKLADKI ), FotoZlecenia_FotoPanel::SCHOWANE, array( FotoZlecenia_FotoPanel::STRONA ) );

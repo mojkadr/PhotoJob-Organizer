@@ -7,10 +7,16 @@ Aktywacja sama wyłącza PhotoJoba i kopiuje jego dane (ustawienia, licznik nume
 pracowników) — stan na ekranie FotoZlecenia → Przegląd. Stare dane zostają, folder `photojob-organizer` można potem
 usunąć. Włączony obok stary PhotoJob = FotoZlecenia czekają z komunikatem.
 
-**Zamówienia z galerii (2.1.0):** z FotoPanelem i FotoWyborem pojawia się ekran FotoZlecenia → „Zamówienia z galerii”:
-wyciąg z banku podpowiada wpłaty, „Potwierdź wpłatę” per zamówienie, zaznaczone opłacone → folder druku (te same
-foldery i nazwy plików co zamówienia ze sklepu; kopia połączeniem FotoPanelu z NAS-em). Kontrakt: README FotoPanelu,
-sekcja „Kontrakt FotoWybór → FotoZlecenia”.
+**Jedna lista zamówień (2.4.0):** z FotoPanelem i FotoWyborem zamówienia z galerii są na liście „Zamówienia” razem
+z zamówieniami sklepu (osobnej zakładki „Zamówienia z galerii” już nie ma; jej stary adres pokazuje wspólną listę).
+Zamówienie z galerii opłacane w kasie WooCommerce to jeden wiersz sklepu z oznaczeniem „🖼 z galerii”; z Fluent Carta
+i pakietu z góry — wiersz wpleciony po dacie (stronicowanie zostaje po zamówieniach sklepu). Wyciąg z banku podpowiada
+wpłaty, „Potwierdź wpłatę” per zamówienie, zaznaczone → folder druku (sklep i galerie pod jednym numerem, pliki galerii
+kopiowane połączeniem FotoPanelu z NAS-em). Kontrakt: README FotoPanelu, „Kontrakt FotoWybór → FotoZlecenia” (API 2).
+
+**Miniatury z NAS-a (2.4.0):** rozwinięte zamówienie pokazuje miniaturę każdej pozycji — z galerii gotową miniaturę
+FotoPanelu, a pozycja sklepu albo spoza sklepu bez obrazka produktu miniaturę z pliku w magazynie na NAS-ie (po nazwie,
+jak paczka druku; pobranie raz, potem z chronionego cache). Produkt nie musi mieć zdjęcia w Mediach.
 
 **Moduł FotoPanelu (2.2.0):** przy włączonym FotoPanelu FotoZlecenia są pozycją w jego menu (jak FotoWybór i FotoDostęp),
 ekrany przełączają zakładki, a licencję i aktualizacje daje klucz FotoPanelu (moduł `fotozlecenia` na serwerze
@@ -170,8 +176,11 @@ Staging `foto.margol.xce.pl` (pliki z `tests/staging/` do katalogu domowego, `wp
     NODE_PATH=D:\CLAUDE\node-tools\node_modules node tests/e2e/zamowienia.e2e.js <ciasteczka> <zrzuty> [edge|firefox] [liczba-w-miesiącu]
     bash ~/migracja-e2e.sh                # PhotoJob → FotoZlecenia (z migracja-staging.php i ~/fz.zip): zasiew, aktywacja, strażniki
     NODE_PATH=… node tests/e2e/fotozlecenia-panel.e2e.js <ciasteczka> <zrzuty> [edge|firefox]   # nazwa, menu, brak ostrzeżenia HPOS
-    wp eval-file ~/galerie-staging.php prepare | stan | cleanup   # zamówienie z galerii (Woo, przelew) + paczka na NAS-ie
-    NODE_PATH=… node tests/e2e/galerie.e2e.js <ciasteczka> <zrzuty> <ZAMOWIENIE> [edge|firefox]  # po każdym przebiegu nowe prepare
+    wp eval-file ~/galerie-staging.php prepare | stan | cleanup   # zamówienie z galerii (Woo, przelew) do ręcznego testu A1
+    wp eval-file ~/lista-staging.php prepare | stan | cleanup     # wspólna lista: A (galeria, kasa Woo), B (galeria, FC), C (spoza sklepu)
+    NODE_PATH=… node tests/e2e/lista.e2e.js <ciasteczka> <zrzuty> <A_WOO> <A_GAL> <B_GAL> <C_WOO> [edge|firefox]  # po każdym przebiegu nowe prepare
+    wp eval-file ~/stronicowanie-staging.php prepare | cleanup    # 25 zamówień sklepu + 3 z galerii na granicach stron
+    NODE_PATH=… node tests/e2e/stronicowanie.e2e.js <ciasteczka> <OD> <DO> <G1> <G2> <G3> [edge|firefox]
 
 Strona z prawdziwymi danymi (np. `sesje.mojkadr.eu`) — tylko odczyt, blokada zapisu od startu WordPressa:
 

@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FotoZlecenia_Galerie {
 
-    const API_MIN   = 1;
+    const API_MIN   = 2; // 2.4.0: zakres dat (wspólna lista) i miniatury zdjęć.
     const TYP_ODBITKA = 'Wydruk odbitki'; // Ten sam folder co klucz WAPF zamówień WooCommerce — obie drogi w jednej paczce.
 
     /* ---------------------------------------------------------------- czysta logika */
@@ -152,6 +152,9 @@ class FotoZlecenia_Galerie {
 
     /** @return list<array>|WP_Error */
     public static function zamowienia( array $args = array() ) {
+        if ( defined( 'FotoWybor\Sprzedaz\Api\API_ZLECENIA' ) && ! self::dostepne() ) {
+            return new WP_Error( 'fotozlecenia_stary_fotowybor', __( 'Zaktualizuj FotoWybór — zamówienia z galerii na liście wymagają FotoWyboru 0.2.1 lub nowszego.', 'fotozlecenia' ) );
+        }
         if ( ! self::dostepne() ) {
             return new WP_Error( 'fotozlecenia_bez_fotowyboru', __( 'Zamówienia z galerii wymagają włączonego FotoWyboru (FotoPanel).', 'fotozlecenia' ) );
         }

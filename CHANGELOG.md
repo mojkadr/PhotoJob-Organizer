@@ -1,5 +1,42 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.4.0] — 2026-11-25 — Jedna lista zamówień, miniatury z NAS-a, działający filtr dat
+
+### Changed
+- **„Zamówienia” i „Zamówienia z galerii” = jedna lista.** Zamówienie z galerii opłacane w kasie WooCommerce jest
+  jednym wierszem sklepu z oznaczeniem „🖼 z galerii” (sesja, zdjęcia z galerii w rozwinięciu, „Potwierdź wpłatę”);
+  z Fluent Carta i pakietu z góry — wiersz wpleciony po dacie. Stronicowanie zostaje po zamówieniach sklepu, a zamówienie
+  z galerii trafia na stronę, na której stałoby po dacie (okno między ostatnim zamówieniem sklepu poprzedniej strony
+  a ostatnim tej strony — każde na dokładnie jednej stronie). Filtry działają na obu rodzajach (status sklepu → stan
+  galerii, „FV: tak” bez galerii, szukaj po numerze, dzieciach i sesji). Licznik = sklep + galerie z zakresu dat.
+- Wyciąg z banku nad listą: data wpłaty przy zamówieniach z galerii, które na nią czekają.
+- Paczka druku z zaznaczonych: sklep i galerie pod jednym numerem (najpierw sklep, galerie dopisane do jego numeru;
+  same galerie — nowy numer z nazwy sesji).
+- Kontrakt FotoWyboru `API_ZLECENIA` ≥ 2 (zakres dat, miniatury); starszy FotoWybór = komunikat „Zaktualizuj FotoWybór”.
+
+### Added
+- **Miniatury z pliku na NAS-ie** dla pozycji bez obrazka produktu (zamówienie spoza sklepu, produkt bez zdjęcia
+  w Mediach): plik odszukany po nazwie w indeksie magazynu (jak paczka druku), pobrany raz i zmniejszony do 320
+  i 1280 px; katalog o losowej nazwie z `.htaccess`, wydaje go tylko `admin-ajax` z uprawnieniem i nonce. NAS nie ma
+  własnych miniatur magazynu (`get_thumb` oddaje obrazek zastępczy — sprawdzone na `/MójKadr/SESJE`).
+- Przy zamówieniach z galerii — gotowe miniatury FotoPanelu (podpisane adresy z kontraktu).
+
+### Fixed
+- **Filtr dat „Od/Do” na liście nie działał** (od zawsze na HPOS): zakres `>=OD...DO 23:59:59` WooCommerce odrzucał
+  w całości i lista pokazywała wszystkie zamówienia. Teraz znaczniki czasu w strefie strony (zmierzone: 26 → 25).
+
+### Removed
+- Zakładka „Zamówienia z galerii” (stary adres `fotozlecenia-galerie` pokazuje wspólną listę) i jej osobny formularz
+  paczki druku.
+
+### Pomiar
+- `tests/run.php` 84 OK (`test-lista.php`, `test-miniatury.php`), kontrole negatywne 32/32 (11 nowych).
+- Staging `foto.`: `lista.e2e.js` Edge i Firefox po 19/19 (wplatanie, oznaczenie wiersza Woo, miniatury FotoPanelu,
+  miniatura z NAS-a: pierwsze otwarcie 4–5 s, z cache 0,55 s, powiększenie 1280 px; podrobiony nonce miniatury → 403;
+  wyciąg → „Potwierdź wpłatę”; paczka A+B: 4 pliki na NAS-ie, rekord `G57,G56`); kontrola negatywna E2E (bez miniatury
+  z NAS-a) → porażka. `stronicowanie.e2e.js` Edge i Firefox po 7/7; na kodzie 2.3.0 pada na filtrze dat.
+  Plik miniatury i katalog wprost przez HTTP → 403. Pliki na serwerze = repo (325/325 razem z FotoPanelem i FotoWyborem).
+
 ## [2.3.0] — 2026-11-24 — Ustawienia bez dubli: NAS z FotoPanelu, bez banków, sezonów i placówek
 
 ### Changed
