@@ -1,5 +1,32 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.6.0] — 2026-11-29 — „Stare zamówienia” i raport ze wszystkich źródeł
+
+### Added
+- Zakładka **„Stare zamówienia”**: zamówienia starego sklepu z paczki eksportu (`sesje-eksport`, repo `fotopanel`)
+  wgrywane do osobnej tabeli `fotozlecenia_archiwum` — **bez zamówień WooCommerce i Fluent Carta**, więc bez maili do
+  klientów i bez automatów wydania. Paczka leży w `<katalog domeny>/fotozlecenia-paczki/<RRRRMMDD-GGMMSS>/` (obok
+  katalogu WWW; PHP strony na Hostido widzi tylko katalog domeny — open_basedir, zmierzone). Przed wgraniem: suma
+  `zamowienia.json` zgodna z `SUMY.sha256` (niepełna kopia = odmowa), podgląd nowe / zmienione / bez zmian / po
+  miesiącach. Wgranie powtarzalne — nowsza paczka dogrywa nowe i nadpisuje zmienione polami ze sklepu.
+- Stare zamówienia na liście **„Zamówienia”** (wplecione po dacie, te same filtry: daty, status, FV, szukaj) z oznaczeniem
+  „🗄 archiwum”, pozycjami (format, dodatkowe odbitki, wersja cyfrowa) i zmianą statusu — zmieniony status zostaje przy
+  kolejnym wgraniu. Ukryte pola pozycji (np. hasło dostępu Photo Access) nie trafiają do archiwum.
+- **Raport księgowy ze wszystkich źródeł** (`FotoZlecenia_Raport_Zrodla`): do 2.5.0 liczył tylko WooCommerce, a nowy sklep
+  sprzedaje przez galerie. Dochodzą opłacone zamówienia z galerii (Fluent Cart, pakiet z góry; z kasy Woo są już jako
+  zamówienia sklepu) i opłacone zamówienia z archiwum — z podpisem źródła w kolumnie płatności.
+- Schemat bazy 2.1.0 (nowa tabela).
+
+### Pomiar
+- `tests/run.php` 114 OK; kontrole negatywne 42/42 (8 nowych: zaokrąglenie kwot, ukryte pola, zmiana w sklepie przy
+  ponownym wgraniu, status z panelu, filtr statusu, suma paczki, nazwa katalogu, podwójne liczenie kasy Woo).
+- Staging `foto.`: `archiwum.e2e.js` Edge i Firefox — etap a 13/13 (podgląd, wgranie, zła suma → odmowa, lista, pozycje
+  bez hasła, zmiana statusu, filtry), etap b 4/4 (zmiana w starym sklepie → nowa kwota, status z panelu zostaje). Odczyt z
+  bazy i z generatora raportu: anulowane w panelu i wstrzymane poza raportem. Pliki na serwerze = paczka (38/38).
+- Prawdziwa paczka `20261128-180726` (tylko `zamowienia.json`, `manifest.json`, `SUMY.sha256`): 297 zamówień wgranych,
+  0 błędów; w archiwum 0 pól z „_ada_” (dosłownie) i 0 kluczy opcji z „_”. Kopia bazy przed:
+  `~/foto-kopie/foto-przed-archiwum-zamowien-20261129-203805.sql.gz`.
+
 ## [2.5.0] — 2026-11-25 — „Usuń zaznaczone” na liście zamówień
 
 ### Added

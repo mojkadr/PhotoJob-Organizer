@@ -115,6 +115,11 @@ class FotoZlecenia_Plugin {
         // Wspólna lista zamówień i miniatury z NAS-a (2.4.0).
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-lista.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-miniatury.php';
+        // Stare zamówienia z paczki eksportu starego sklepu (2.6.0) — także raport księgowy.
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-baza.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-paczki.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-raport-zrodla.php';
 
         // Moduł FotoPanelu (2.2.0): menu, licencja i aktualizacje rdzenia.
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-fotopanel.php';
@@ -127,6 +132,8 @@ class FotoZlecenia_Plugin {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-galerie-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-galerie.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-usuwanie.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-archiwum-page.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-archiwum.php';
         }
     }
 
@@ -207,6 +214,7 @@ class FotoZlecenia_Plugin {
             FotoZlecenia_Galerie_Page::get_instance();
             FotoZlecenia_Miniatury::boot();
             FotoZlecenia_Usuwanie::boot();
+            FotoZlecenia_Archiwum_Page::get_instance();
         }
     }
 

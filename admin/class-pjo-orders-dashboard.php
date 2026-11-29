@@ -635,7 +635,9 @@ class FotoZlecenia_Orders_Dashboard {
         // 2.4.0: zamówienia z galerii FotoWyboru na tej samej liście — z kasy Woo jako oznaczenie wiersza sklepu,
         // pozostałe wplecione po dacie w okno tej strony.
         $galerie = FotoZlecenia_Lista_Galerie::dla_listy( $f );
-        $osobne  = array_values( array_filter( $galerie['osobne'], function ( $z ) use ( $gorna, $dolna ) {
+        // 2.6.0: stare zamówienia z archiwum wchodzą tak samo jak zamówienia z galerii (po dacie, w okno strony).
+        $archiwum = FotoZlecenia_Lista_Archiwum::dla_listy( $f );
+        $osobne   = array_values( array_filter( array_merge( $galerie['osobne'], $archiwum ), function ( $z ) use ( $gorna, $dolna ) {
             return FotoZlecenia_Lista::w_oknie( FotoZlecenia_Lista::ts( $z['utworzone'] ), $gorna, $dolna );
         } ) );
         $wiersze = FotoZlecenia_Lista::wplec( array_map( function ( $o ) {
@@ -645,7 +647,7 @@ class FotoZlecenia_Orders_Dashboard {
         ?>
         <div class="wrap pjo-dashboard">
             <h1><?php _e( 'Zamówienia', 'fotozlecenia' ); ?>
-                <span class="title-count"><?php echo number_format_i18n( $total + count( $galerie['osobne'] ) ); ?></span>
+                <span class="title-count"><?php echo number_format_i18n( $total + count( $galerie['osobne'] ) + count( $archiwum ) ); ?></span>
             </h1>
             <?php FotoZlecenia_FotoPanel::zakladki(); ?>
             <?php FotoZlecenia_Lista_Galerie::render_komunikat(); ?>
@@ -785,6 +787,10 @@ class FotoZlecenia_Orders_Dashboard {
                     <tr><td colspan="<?php echo $is_worker ? 6 : 11; ?>"><em><?php _e( 'Brak zamówień w wybranym zakresie.', 'fotozlecenia' ); ?></em></td></tr>
                 <?php else :
                     foreach ( $wiersze as $w ) :
+                        if ( 'galeria' === $w['typ'] && ! empty( $w['dane']['archiwum'] ) ) {
+                            FotoZlecenia_Lista_Archiwum::render_wiersz( $w['dane'], $is_worker );
+                            continue;
+                        }
                         if ( 'galeria' === $w['typ'] ) {
                             FotoZlecenia_Lista_Galerie::render_wiersz( $w['dane'], $is_worker, $propozycje[ (string) $w['dane']['numer'] ] ?? '', $zbudowane[ (int) $w['dane']['id'] ] ?? '' );
                             continue;

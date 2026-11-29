@@ -79,7 +79,9 @@ class FotoZlecenia_Accounting_Table_Generator {
             }
         }
 
-        return $orders_data;
+        // 2.6.0: przychód ze wszystkich źródeł — dotąd raport widział tylko WooCommerce, a nowy sklep sprzedaje przez
+        // galerie (Fluent Cart). Z kasy Woo zamówienia z galerii są już wyżej; archiwum = stary sklep z paczki eksportu.
+        return FotoZlecenia_Raport_Zrodla::dolacz( $orders_data, $date_from, $date_to );
     }
 
     /**

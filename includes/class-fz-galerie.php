@@ -142,6 +142,26 @@ class FotoZlecenia_Galerie {
         return 'pending' === $zam['status'] ? null : 'To zamówienie nie czeka na wpłatę.';
     }
 
+    /**
+     * Wiersz raportu księgowego (2.6.0) dla opłaconego zamówienia z galerii; null = nie do raportu (czeka, anulowane,
+     * albo zapłacone w kasie WooCommerce — to jest już w raporcie jako zamówienie sklepu). Kasa galerii nie liczy VAT.
+     */
+    public static function do_raportu( array $z, $data ) {
+        if ( 'paid' !== ( $z['status'] ?? '' ) || 'woo' === ( $z['kasa'] ?? '' ) ) {
+            return null;
+        }
+        $kwota = round( (int) $z['kwota'] / 100, 2 );
+        return array(
+            'date_purchase'  => (string) $data,
+            'order_number'   => (string) $z['numer'],
+            'status'         => 'Opłacone',
+            'customer'       => (string) $z['klient'],
+            'revenue_net'    => $kwota,
+            'total_gross'    => $kwota,
+            'payment_method' => ( 'pak' === $z['kasa'] ? 'Pakiet opłacony z góry' : 'Fluent Cart' ) . ' — galeria ' . $z['sesja'],
+        );
+    }
+
     /* ---------------------------------------------------------------- FotoWybór (kontrakt) */
 
     /** Czy FotoWybór z kontraktem zleceń działa na tej stronie. */

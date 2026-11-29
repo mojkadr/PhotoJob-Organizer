@@ -10,7 +10,7 @@ $cases = array(
 	array( 'includes/class-fz-fotopanel.php', "            'file'         => (string) \$file, // Licencja i aktualizacje — jak FotoWybór.\n", '', 'Moduł: bez pliku wtyczki — FotoZlecenia bez licencji i aktualizacji FotoPanelu' ),
 	array( 'includes/class-fz-fotopanel.php', "return \$przyjety && \$widzi_fotopanel ? self::MENU : 'fotozlecenia';", "return \$przyjety ? self::MENU : 'fotozlecenia';", 'Moduł: pracownik recepcji wrzucony pod menu FotoPanelu, którego nie widzi' ),
 	array( 'includes/class-fz-fotopanel.php', "        if ( 'fotozlecenia-orders' === \$strona || 'fotozlecenia-galerie' === \$strona ) {\n            return self::STRONA;\n        }\n", '', 'Moduł: po filtrze zamówień żadna zakładka nie jest aktywna' ),
-	array( 'includes/class-fz-fotopanel.php', "'fotozlecenia-galerie', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", "'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", 'Moduł: stary adres „Zamówienia z galerii” jako druga pozycja „Zamówienia” w menu FotoPanelu' ),
+	array( 'includes/class-fz-fotopanel.php', "'fotozlecenia-galerie', 'fotozlecenia-archiwum', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", "'fotozlecenia-archiwum', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );", 'Moduł: stary adres „Zamówienia z galerii” jako druga pozycja „Zamówienia” w menu FotoPanelu' ),
 	array( 'includes/class-pjo-duplicates.php', "\$email = strtolower( trim( (string) \$r['email'] ) );", "\$email = (string) \$r['email'];", 'Duble: „Anna@Example.com” i „anna@example.com” to różni klienci' ),
 	array( 'includes/class-pjo-duplicates.php', "            if ( \$name === '' ) {\n                \$name = self::normalize_name( \$r['company'] );\n            }\n", '', 'Duble: zamówienia firmy bez imienia i nazwiska nie łączą się' ),
 	array( 'includes/class-pjo-duplicates.php', "        \$name = preg_replace( '/\\s+/u', ' ', \$name );\n", '', 'Duble: „Anna  Nowak” (podwójna spacja z formularza) i „Anna Nowak” to różne osoby' ),
@@ -39,6 +39,15 @@ $cases = array(
 	array( 'includes/class-fz-lista.php', "&& checkdate( (int) \$m[2], (int) \$m[3], (int) \$m[1] )", '', 'Lista: nieistniejąca data (31.02) przesuwa granicę zakresu na marzec' ),
 	array( 'includes/class-fz-lista.php', "        foreach ( \$galerie['bledy'] as \$numer => \$powod ) {\n            \$czesci[] = sprintf( 'Nie usunięto zamówienia z galerii #%s: %s', \$numer, \$powod );\n        }\n", '', 'Usuwanie: odmowa kasy (opłacone zamówienie FC) przemilczana — fotograf myśli, że usunął' ),
 	array( 'includes/class-fz-lista.php', " (przywrócisz w WooCommerce → Zamówienia → Kosz).", '.', 'Usuwanie: brak informacji, że zamówienie sklepu da się przywrócić z kosza' ),
+	// 2.6.0 — stare zamówienia (archiwum) i raport ze wszystkich źródeł.
+	array( 'includes/class-fz-archiwum.php', " + ( (int) \$ulamek[2] >= 5 ? 1 : 0 );", ';', 'Archiwum: kwota bez zaokrąglenia (10,005 zł = 10,00)' ),
+	array( 'includes/class-fz-archiwum.php', " && '_' !== \$k[0]", '', 'Archiwum: ukryte pola pozycji (hasło dostępu do zdjęć) trafiają do archiwum' ),
+	array( 'includes/class-fz-archiwum.php', "} elseif ( \$znane[ \$w['numer'] ] !== \$w['skrot'] ) {", '} elseif ( false ) {', 'Archiwum: zmiana w starym sklepie (wpłata) nie wchodzi przy ponownym wgraniu' ),
+	array( 'includes/class-fz-archiwum.php', "return '' === \$lokalny ? (string) ( \$w['status'] ?? '' ) : \$lokalny;", "return (string) ( \$w['status'] ?? '' );", 'Archiwum: status zmieniony w FotoZleceniach przegrywa ze starym sklepem' ),
+	array( 'includes/class-fz-archiwum.php', "if ( '' !== \$status && self::status( \$w ) !== \$status ) {", "if ( '' !== \$status && (string) \$w['status'] !== \$status ) {", 'Archiwum: filtr statusu listy patrzy na stary status zamiast zmienionego' ),
+	array( 'includes/class-fz-archiwum-paczki.php', "return hash_equals( \$sumy[ self::PLIK ], (string) \$suma ) ? '' :", "return true ? '' :", 'Paczka: niepełna kopia (inna suma) wgrywa się' ),
+	array( 'includes/class-fz-archiwum-paczki.php', "return 1 === preg_match( '/^\\d{8}-\\d{6}\$/', (string) \$nazwa );", "return 1 === preg_match( '/\\d{8}-\\d{6}/', (string) \$nazwa );", 'Paczka: nazwa z „../” albo przerwany eksport „.w-toku” przyjęte' ),
+	array( 'includes/class-fz-galerie.php', " || 'woo' === ( \$z['kasa'] ?? '' )", '', 'Raport: zamówienie z galerii zapłacone w kasie Woo liczone drugi raz' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

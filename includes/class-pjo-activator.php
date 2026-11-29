@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FotoZlecenia_Activator {
 
-    const DB_VERSION = '2.0.0';
+    const DB_VERSION = '2.1.0'; // 2.1.0: tabela archiwum starych zamówień (FotoZlecenia 2.6.0).
     const DB_VERSION_OPTION = 'fotozlecenia_db_version';
 
     /**
@@ -144,6 +144,10 @@ class FotoZlecenia_Activator {
             KEY idx_line_item (line_item_id)
         ) {$charset_collate};";
         dbDelta( $sql_reception );
+
+        // 2.6.0: stare zamówienia z paczki eksportu starego sklepu (bez zamówień WooCommerce i Fluent Carta).
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-baza.php';
+        dbDelta( FotoZlecenia_Archiwum_Baza::sql_tabeli( $charset_collate ) );
 
         $label_sheets = $wpdb->prefix . 'fotozlecenia_label_sheets';
         $sql_labels = "CREATE TABLE {$label_sheets} (
