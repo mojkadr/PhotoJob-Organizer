@@ -1,5 +1,15 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.6.1] — 2026-11-29 — miniatury i czyste opcje w starych zamówieniach
+
+### Fixed
+- Opcje pozycji ze starego sklepu bez HTML-a ceny z WAPF: „15x23cm (25,00 zł)” zamiast `<span class="woocommerce-Price-amount…`.
+  Ponowne „Wgraj” tej samej paczki poprawia już wgrane zamówienia (status zmieniony w panelu zostaje).
+
+### Added
+- Miniatury zdjęć przy pozycjach starych zamówień — po nazwie pozycji (= nazwa pliku) z magazynu na NAS-ie, ten sam
+  mechanizm co przy zamówieniach spoza sklepu; ładują się dopiero po rozwinięciu wiersza, brak pliku = „?”.
+
 ## [2.6.0] — 2026-11-29 — „Stare zamówienia” i raport ze wszystkich źródeł
 
 ### Added

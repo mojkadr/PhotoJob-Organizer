@@ -67,6 +67,19 @@ class FotoZlecenia_Lista_Archiwum {
         return $html;
     }
 
+    /**
+     * Miniatura zdjęcia pozycji (2.6.1): nazwa pozycji = nazwa pliku w magazynie na NAS-ie (stary sklep dodawał
+     * zdjęcia jako produkty o nazwie pliku) — ten sam mechanizm co zamówienia spoza sklepu. Leniwe ładowanie:
+     * obrazek pobiera się dopiero po rozwinięciu wiersza; brak pliku w magazynie = „?”.
+     */
+    private static function miniatura( array $p ) {
+        if ( 'line_item' !== ( $p['rodzaj'] ?? '' ) || '' === FotoZlecenia_Miniatury::klucz( (string) $p['nazwa'] ) ) {
+            return '';
+        }
+        $brak = esc_attr( '<span class="pjo-thumb-brak" title="Nie ma tego zdjęcia w magazynie na NAS-ie">?</span>' );
+        return '<div class="pjo-thumbs"><img src="' . esc_url( FotoZlecenia_Miniatury::url( $p['nazwa'], 'm' ) ) . '" width="60" height="60" loading="lazy" style="object-fit:cover;" class="pjo-thumb" data-large="' . esc_url( FotoZlecenia_Miniatury::url( $p['nazwa'], 'd' ) ) . '" data-name="' . esc_attr( (string) $p['nazwa'] ) . '" title="' . esc_attr__( 'Kliknij, by powiększyć', 'fotozlecenia' ) . '" data-fz-miniatura-nas onerror="this.outerHTML=this.getAttribute(\'data-brak\')" data-brak="' . $brak . '"></div>';
+    }
+
     /** Pozycje z archiwum: nazwa (zdjęcie), ilość, kwota i opcje (format, dodatkowe odbitki, wersja cyfrowa). */
     private static function pozycje_html( array $w ) {
         $pozycje = json_decode( (string) $w['pozycje'], true );
@@ -79,7 +92,7 @@ class FotoZlecenia_Lista_Archiwum {
             foreach ( (array) ( $p['opcje'] ?? array() ) as $k => $v ) {
                 $opcje[] = $k . ': ' . $v;
             }
-            $html .= '<div class="pjo-line-item" data-fz-archiwum-pozycja><div style="flex:1;"><strong>' . esc_html( (string) $p['nazwa'] ) . '</strong> × ' . (int) $p['sztuki'] . ' — ' . esc_html( number_format_i18n( (int) $p['kwota'] / 100, 2 ) ) . ' zł' . ( array() === $opcje ? '' : '<br><small>' . esc_html( implode( ' · ', $opcje ) ) . '</small>' ) . '</div></div>';
+            $html .= '<div class="pjo-line-item" data-fz-archiwum-pozycja>' . self::miniatura( $p ) . '<div style="flex:1;"><strong>' . esc_html( (string) $p['nazwa'] ) . '</strong> × ' . (int) $p['sztuki'] . ' — ' . esc_html( number_format_i18n( (int) $p['kwota'] / 100, 2 ) ) . ' zł' . ( array() === $opcje ? '' : '<br><small>' . esc_html( implode( ' · ', $opcje ) ) . '</small>' ) . '</div></div>';
         }
         return $html . ( '' === (string) $w['uwagi'] ? '' : '<p><strong>' . esc_html__( 'Uwagi klienta:', 'fotozlecenia' ) . '</strong> ' . esc_html( (string) $w['uwagi'] ) . '</p>' );
     }

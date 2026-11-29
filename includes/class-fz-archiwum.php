@@ -154,6 +154,12 @@ class FotoZlecenia_Archiwum {
         );
     }
 
+    /** Wartość opcji WAPF bez HTML-a ceny: „15x23cm (<span…><bdi>25,00&nbsp;…zł…</bdi></span>)” → „15x23cm (25,00 zł)”. */
+    private static function tekst( $html ) {
+        $tekst = html_entity_decode( strip_tags( (string) $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        return trim( (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', $tekst ) );
+    }
+
     /** JSON do bazy: polskie znaki wprost, zły UTF-8 podmieniony (zamiast całego pola = false). */
     public static function json( $dane ) {
         return (string) json_encode( $dane, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE );
@@ -192,7 +198,7 @@ class FotoZlecenia_Archiwum {
                 $k          = (string) ( $para[0] ?? '' );
                 $meta[ $k ] = is_scalar( $para[1] ?? null ) ? (string) $para[1] : '';
                 if ( 'line_item' === $typ && '' !== $k && '_' !== $k[0] && '' !== $meta[ $k ] ) {
-                    $opcje[ $k ] = $meta[ $k ];
+                    $opcje[ $k ] = self::tekst( $meta[ $k ] );
                 }
             }
             $out[] = array(

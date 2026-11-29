@@ -3,7 +3,7 @@
  * Plugin Name: FotoZlecenia
  * Plugin URI: https://github.com/mojkadr/PhotoJob-Organizer
  * Description: Zlecenia fotograficzne: zamówienia, paczki druku na NAS-ie, grupy pakowania, raport księgowy z datami wpłat. Dawniej PhotoJob Organizer — przy włączeniu wyłącza go i przejmuje jego dane.
- * Version: 2.6.0
+ * Version: 2.6.1
  * Author: Mój Kadr
  * Author URI: https://mojkadr.eu
  * License: GPL v2 or later
@@ -33,7 +33,7 @@ if ( defined( 'FOTOZLECENIA_VERSION' ) ) {
 }
 
 // Definicje stałych
-define( 'FOTOZLECENIA_VERSION', '2.6.0' );
+define( 'FOTOZLECENIA_VERSION', '2.6.1' );
 define( 'FOTOZLECENIA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FOTOZLECENIA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'FOTOZLECENIA_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

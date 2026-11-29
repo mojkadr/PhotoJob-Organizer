@@ -48,6 +48,7 @@ $cases = array(
 	array( 'includes/class-fz-archiwum-paczki.php', "return hash_equals( \$sumy[ self::PLIK ], (string) \$suma ) ? '' :", "return true ? '' :", 'Paczka: niepełna kopia (inna suma) wgrywa się' ),
 	array( 'includes/class-fz-archiwum-paczki.php', "return 1 === preg_match( '/^\\d{8}-\\d{6}\$/', (string) \$nazwa );", "return 1 === preg_match( '/\\d{8}-\\d{6}/', (string) \$nazwa );", 'Paczka: nazwa z „../” albo przerwany eksport „.w-toku” przyjęte' ),
 	array( 'includes/class-fz-galerie.php', " || 'woo' === ( \$z['kasa'] ?? '' )", '', 'Raport: zamówienie z galerii zapłacone w kasie Woo liczone drugi raz' ),
+	array( 'includes/class-fz-archiwum.php', "html_entity_decode( strip_tags( (string) \$html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' )", "(string) \$html", 'Archiwum: HTML ceny z WAPF w opcjach pozycji (2.6.1)' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {
