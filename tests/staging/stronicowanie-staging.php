@@ -33,7 +33,7 @@ if ( 'prepare' === $stage ) {
 		$o->update_meta_data( $znak, '1' );
 		$o->save();
 	}
-	$r = FotoWybor\Sprzedaz\create_session( $nazwa, '/MójKadr/Wtyczki/FotoDostep/TEST sesja' );
+	$r = FotoWybor\Sprzedaz\create_session( $nazwa, '/MójKadr/_Testy/TEST sesja' );
 	if ( is_wp_error( $r ) ) {
 		echo 'BŁĄD sesji: ' . $r->get_error_message() . PHP_EOL;
 		return;

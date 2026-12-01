@@ -30,6 +30,10 @@ class FotoZlecenia_Lista_Galerie {
         if ( is_wp_error( $lista ) ) {
             return array( 'blad' => 'fotozlecenia_bez_fotowyboru' === $lista->get_error_code() ? '' : $lista->get_error_message() ) + $pusto;
         }
+        $statusy = FotoZlecenia_Realizacja::statusy( array_column( $lista, 'id' ) ); // 2.13.0: jedno zapytanie na listę.
+        foreach ( $lista as $i => $z ) {
+            $lista[ $i ]['realizacja'] = $statusy[ (int) $z['id'] ] ?? FotoZlecenia_Realizacja::DOMYSLNY;
+        }
         $r = FotoZlecenia_Lista::rozdziel( $lista, $f );
         return array( 'wszystkie' => $lista, 'blad' => count( $lista ) >= self::LIMIT ? 'Pokazano ' . self::LIMIT . ' najnowszych zamówień z galerii — zawęź daty, żeby zobaczyć starsze.' : '' ) + $r;
     }
@@ -79,13 +83,14 @@ class FotoZlecenia_Lista_Galerie {
 
     /** Wiersz zamówienia z galerii (Fluent Cart, pakiet z góry) w kolumnach listy sklepu + rozwijane pozycje. */
     public static function render_wiersz( array $z, $is_worker, $propozycja, $paczka ) {
-        $id = 'g' . (int) $z['id'];
-        echo '<tr class="' . esc_attr( self::KLASA[ $z['status'] ] ?? '' ) . '" data-fz-galeria-wiersz="' . (int) $z['id'] . '" data-fz-numer="' . esc_attr( $z['numer'] ) . '" data-fz-stan="' . esc_attr( $z['status'] ) . '">';
+        $id     = 'g' . (int) $z['id'];
+        $klasa  = 'paid' === $z['status'] ? FotoZlecenia_Realizacja::klasa( $z['realizacja'] ?? '' ) : '';
+        echo '<tr class="' . esc_attr( '' === $klasa ? ( self::KLASA[ $z['status'] ] ?? '' ) : $klasa ) . '" data-fz-galeria-wiersz="' . (int) $z['id'] . '" data-fz-numer="' . esc_attr( $z['numer'] ) . '" data-fz-stan="' . esc_attr( $z['status'] ) . '">';
         if ( ! $is_worker ) {
             echo '<td><input type="checkbox" class="pjo-pack-cb" value="" data-galeria="' . (int) $z['id'] . '" title="' . esc_attr__( 'Zaznacz do folderu druku (tylko opłacone)', 'fotozlecenia' ) . '"></td>';
         }
         echo '<td><button class="pjo-expand-btn" data-order="' . esc_attr( $id ) . '" title="' . esc_attr__( 'Pokaż zdjęcia zamówienia', 'fotozlecenia' ) . '">+</button></td>';
-        echo '<td>' . esc_html( get_date_from_gmt( $z['utworzone'], 'Y-m-d' ) ) . '</td><td>#' . esc_html( $z['numer'] ) . '</td>';
+        echo '<td>' . esc_html( get_date_from_gmt( $z['utworzone'], 'Y-m-d' ) ) . '</td><td>#' . esc_html( $z['numer'] ) . self::kasa_ref_html( $z ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kasa_ref_html() składa z esc_*.
         echo '<td>' . esc_html( $z['klient'] ) . ' ' . self::znacznik( $z ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- znacznik() składa z esc_*.
         if ( ! $is_worker ) {
             echo '<td>' . self::kontakt_html( $z ) . '</td><td><strong>' . esc_html( number_format_i18n( $z['kwota'] / 100, 2 ) ) . ' zł</strong></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kontakt_html() składa z esc_*.
@@ -102,10 +107,24 @@ class FotoZlecenia_Lista_Galerie {
         return '<span class="pjo-galeria-badge" data-fz-galeria="' . (int) $z['id'] . '" title="' . esc_attr( $z['sesja'] ) . '">🖼 ' . esc_html__( 'z galerii', 'fotozlecenia' ) . '</span><br><small style="color:#646970">' . esc_html( $z['sesja'] ) . '</small>';
     }
 
-    /** Stan zamówienia z galerii; czekające na wpłatę — propozycja z wyciągu i „Potwierdź wpłatę”. */
+    /**
+     * Numer zamówienia w kasie pod naszym numerem (2.13.0, API zleceń 7): Fluent Cart pokazuje zamówienie pod własnym
+     * kodem (np. LRZ96COHYDYY) — z linkiem do zamówienia w panelu kasy. Starszy FotoWybór albo pakiet z góry → nic.
+     */
+    public static function kasa_ref_html( array $z ) {
+        $ref = (string) ( $z['kasa_ref'] ?? '' );
+        if ( '' === $ref ) {
+            return '';
+        }
+        $url  = (string) ( $z['kasa_url'] ?? '' );
+        $nazw = esc_html( ( self::KASY[ $z['kasa'] ] ?? $z['kasa'] ) . ' ' . $ref );
+        return '<br><small data-fz-kasa-ref="' . esc_attr( $ref ) . '">' . ( '' === $url ? $nazw : '<a href="' . esc_url( $url ) . '">' . $nazw . '</a>' ) . '</small>';
+    }
+
+    /** Stan zamówienia z galerii; czekające na wpłatę — propozycja z wyciągu i „Potwierdź wpłatę”; opłacone — status realizacji. */
     public static function stan_html( array $z, $propozycja ) {
         if ( 'paid' === $z['status'] ) {
-            return '<span style="color:#13612e" data-fz-stan-galerii="paid">Opłacone' . ( $z['oplacone'] ? ' ' . esc_html( get_date_from_gmt( $z['oplacone'], 'd.m' ) ) : '' ) . '</span>';
+            return '<span style="color:#13612e" data-fz-stan-galerii="paid">Opłacone' . ( $z['oplacone'] ? ' ' . esc_html( get_date_from_gmt( $z['oplacone'], 'd.m' ) ) : '' ) . '</span>' . self::realizacja_html( $z );
         }
         if ( 'pending' !== $z['status'] ) {
             return esc_html__( 'Anulowane', 'fotozlecenia' );
@@ -116,6 +135,22 @@ class FotoZlecenia_Lista_Galerie {
         $html .= wp_nonce_field( 'fotozlecenia_galerie_potwierdz_' . (int) $z['id'], '_wpnonce', true, false );
         $html .= '<button class="button button-small" data-fz-potwierdz onclick="return confirm(' . esc_attr( wp_json_encode( 'Potwierdzić wpłatę za zamówienie #' . $z['numer'] . '?' ) ) . ')">Potwierdź wpłatę</button></form>';
         return $html;
+    }
+
+    /**
+     * Status realizacji opłaconego zamówienia (2.13.0): lista + „Powiadom klienta” (wiadomość z historii zamówienia,
+     * zaznaczone domyślnie) + Zapisz. Formularz idzie do admin-post (nonce per zamówienie).
+     */
+    private static function realizacja_html( array $z ) {
+        $status = FotoZlecenia_Realizacja::obowiazujacy( $z['realizacja'] ?? null );
+        $html   = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:4px" data-fz-realizacja-form><input type="hidden" name="action" value="fotozlecenia_galerie_status"><input type="hidden" name="zamowienie" value="' . (int) $z['id'] . '">';
+        $html  .= wp_nonce_field( 'fotozlecenia_galerie_status_' . (int) $z['id'], '_wpnonce', true, false );
+        $html  .= '<select name="status" data-fz-realizacja="' . esc_attr( $status ) . '" style="max-width:150px">';
+        foreach ( FotoZlecenia_Realizacja::STATUSY as $k => $nazwa ) {
+            $html .= '<option value="' . esc_attr( $k ) . '"' . selected( $status, $k, false ) . '>' . esc_html( $nazwa ) . '</option>';
+        }
+        $html .= '</select><br><label style="font-size:12px"><input type="checkbox" name="powiadom" value="1" checked data-fz-realizacja-powiadom> ' . esc_html__( 'powiadom klienta', 'fotozlecenia' ) . '</label> ';
+        return $html . '<button class="button button-small" data-fz-realizacja-zapisz>' . esc_html__( 'Zapisz', 'fotozlecenia' ) . '</button></form>';
     }
 
     /** Kontakt w kolumnie listy: e-mail (API zleceń 5) i pod nim telefon (API 6) z kasy, jak przy zamówieniach sklepu; bez obu „—”. */

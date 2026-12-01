@@ -15,7 +15,7 @@ global $wpdb;
 add_filter( 'pre_wp_mail', '__return_true', 1 ); // Ten skrypt niczego nie wysyła.
 $stage  = (string) ( $args[0] ?? '' );
 $nazwa  = 'TEST ODPOWIEDZI E2E — sesja 2026';
-$folder = '/MójKadr/Wtyczki/FotoDostep/TEST sesja';
+$folder = '/MójKadr/_Testy/TEST sesja';
 $adres  = 'fz-odp-e2e@example.com';
 $obcy   = 'obcy-odp-e2e@example.com';
 $kopia  = 'fz_e2e_odpowiedzi_kopia';

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FotoZlecenia_Activator {
 
-    const DB_VERSION = '2.4.0'; // 2.4.0: odpowiedzi klientów w tabeli wiadomości (2.12.0); 2.3.0: urządzenia aplikacji na telefon (2.8.0); 2.2.0: wiadomości do klientów (2.7.0); 2.1.0: archiwum (2.6.0).
+    const DB_VERSION = '2.5.0'; // 2.5.0: status realizacji zamówień z galerii (2.13.0); 2.4.0: odpowiedzi klientów w tabeli wiadomości (2.12.0); 2.3.0: urządzenia aplikacji na telefon (2.8.0); 2.2.0: wiadomości do klientów (2.7.0); 2.1.0: archiwum (2.6.0).
     const DB_VERSION_OPTION = 'fotozlecenia_db_version';
 
     /**
@@ -152,6 +152,10 @@ class FotoZlecenia_Activator {
         // 2.7.0: historia wiadomości do klientów zamówień z galerii (zamówienia sklepu mają notatki WooCommerce).
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-wiadomosci.php';
         dbDelta( FotoZlecenia_Wiadomosci::sql_tabeli( $charset_collate ) );
+
+        // 2.13.0: status realizacji opłaconych zamówień z galerii (brak wpisu = Opłacone).
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-realizacja.php';
+        dbDelta( FotoZlecenia_Realizacja::sql_tabeli( $charset_collate ) );
 
         // 2.8.0: telefony podłączone do aplikacji (skrót tokenu, nie token).
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja.php';

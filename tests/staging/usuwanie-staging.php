@@ -43,7 +43,7 @@ $zam = static function ( int $g, string $kasa, int $kasa_id, string $status, int
 };
 
 if ( 'prepare' === $stage ) {
-	$r = FotoWybor\Sprzedaz\create_session( $nazwa, '/MójKadr/Wtyczki/FotoDostep/TEST sesja' );
+	$r = FotoWybor\Sprzedaz\create_session( $nazwa, '/MójKadr/_Testy/TEST sesja' );
 	if ( is_wp_error( $r ) ) {
 		echo 'BŁĄD sesji: ' . $r->get_error_message() . PHP_EOL;
 		return;

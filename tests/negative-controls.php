@@ -132,6 +132,12 @@ $cases = array(
 	array( 'includes/class-fz-wiadomosci.php', '\'↩ odpowiedź klienta · \' . self::e( $w[\'kto\'] )', '\'↩ odpowiedź klienta · \' . $w[\'kto\']', 'Odpowiedzi: adres nadawcy z maila jako HTML w kokpicie (XSS)' ),
 	array( 'includes/class-fz-odpowiedzi.php', "                unset( \$trafienia[ \$uid ] );\n", '', 'Odpowiedzi: kopia odpowiedzi (ten sam Message-ID) w partii — drugi zapis odbija się od klucza unikalnego' ),
 	array( 'admin/class-fz-wiadomosci-panel.php', '$znaczek = (int) $nowe > 0 ?', '$znaczek = false ?', 'Odpowiedzi: brak znaczka nowych odpowiedzi przy ✉' ),
+	array( 'includes/class-fz-realizacja.php', "return is_string( \$raw ) && isset( self::STATUSY[ \$raw ] ) ? \$raw : null;", "return is_string( \$raw ) ? \$raw : null;", 'Realizacja: status spoza listy z formularza trafia do bazy' ),
+	array( 'includes/class-fz-realizacja.php', "sprintf( self::TRESCI[ \$status ], (string) \$numer )", "self::TRESCI[ \$status ]", 'Realizacja: wiadomość do klienta bez numeru zamówienia (z „%s”)' ),
+	array( 'includes/class-fz-realizacja.php', "? \$zapis : self::DOMYSLNY;", "? \$zapis : '';", 'Realizacja: uszkodzony albo brak zapisu = pusty status na liście' ),
+	array( 'includes/class-fz-realizacja.php', "return 'zrealizowane' === \$status ? 'status-wc-completed' : '';", "return '';", 'Realizacja: zrealizowane zamówienie bez koloru zrealizowanych' ),
+	array( 'includes/class-fz-archiwum.php', "return '' !== \$lokalny && (string) ( \$w['status'] ?? '' ) !== \$lokalny;", "return '' !== \$lokalny;", 'Archiwum: dubel „Zrealizowane” / „↺ jak w starym sklepie (Zrealizowane)” przy tym samym statusie' ),
+	array( 'includes/class-fz-archiwum.php', "return null === \$status || (string) ( \$w['status'] ?? '' ) === \$status ? null : \$status;", "return \$status;", 'Archiwum: zapis statusu takiego jak w sklepie jako własna zmiana (dubel wraca po „Zapisz”)' ),
 );
 $dead = 0;
 foreach ( $cases as [ $rel, $from, $to, $label ] ) {

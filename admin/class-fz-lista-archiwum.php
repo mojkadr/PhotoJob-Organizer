@@ -53,7 +53,7 @@ class FotoZlecenia_Lista_Archiwum {
         echo '<tr id="pjo-items-' . esc_attr( $id ) . '" class="pjo-line-items-row" style="display:none;"><td colspan="' . ( $is_worker ? 6 : 11 ) . '"><div class="pjo-line-items-content" data-loaded="1">' . self::pozycje_html( $w ) . '</div></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- składane z esc_*.
     }
 
-    /** Status z listą do zmiany; „jak w starym sklepie” cofa własną zmianę. */
+    /** Status z listą do zmiany; „jak w starym sklepie” cofa własną zmianę — tylko gdy status jest inny niż w sklepie. */
     private static function status_html( array $w, $status ) {
         $html  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-fz-archiwum-status-form><input type="hidden" name="action" value="fotozlecenia_archiwum_status"><input type="hidden" name="archiwum" value="' . (int) $w['id'] . '">';
         $html .= wp_nonce_field( 'fotozlecenia_archiwum_status_' . (int) $w['id'], '_wpnonce', true, false );
@@ -61,8 +61,7 @@ class FotoZlecenia_Lista_Archiwum {
         foreach ( FotoZlecenia_Archiwum::STATUSY as $k => $nazwa ) {
             $html .= '<option value="' . esc_attr( $k ) . '"' . selected( $status, $k, false ) . '>' . esc_html( $nazwa ) . '</option>';
         }
-        $zmieniony = '' !== (string) ( $w['status_lokalny'] ?? '' );
-        $html     .= $zmieniony ? '<option value="ze-sklepu">' . esc_html( '↺ jak w starym sklepie (' . ( FotoZlecenia_Archiwum::STATUSY[ $w['status'] ] ?? $w['status'] ) . ')' ) . '</option>' : '';
+        $html     .= FotoZlecenia_Archiwum::zmieniony( $w ) ? '<option value="ze-sklepu">' . esc_html( '↺ jak w starym sklepie (' . ( FotoZlecenia_Archiwum::STATUSY[ $w['status'] ] ?? $w['status'] ) . ')' ) . '</option>' : '';
         $html     .= '</select> <button class="button button-small" data-fz-archiwum-zapisz>' . esc_html__( 'Zapisz', 'fotozlecenia' ) . '</button></form>';
         return $html;
     }

@@ -37,7 +37,7 @@ class FotoZlecenia_Accounting_Table_Generator {
     }
 
     /**
-     * Pobierz zamówienia dla zakresu dat
+     * Pobierz zamówienia dla zakresu dat — wszystkie źródła (raport księgowy): sklep WooCommerce, galerie, archiwum.
      *
      * @param string $date_from Data początkowa (format: Y-m-d)
      * @param string $date_to Data końcowa (format: Y-m-d)
@@ -45,6 +45,22 @@ class FotoZlecenia_Accounting_Table_Generator {
      * @return array Tablica zamówień
      */
     public function get_orders( $date_from, $date_to = null, $statuses = array( 'completed', 'processing' ) ) {
+        $date_to = null === $date_to ? current_time( 'Y-m-d' ) : $date_to;
+        // 2.6.0: przychód ze wszystkich źródeł — dotąd raport widział tylko WooCommerce, a nowy sklep sprzedaje przez
+        // galerie (Fluent Cart). Z kasy Woo zamówienia z galerii są już wyżej; archiwum = stary sklep z paczki eksportu.
+        return FotoZlecenia_Raport_Zrodla::dolacz( $this->get_woo_orders( $date_from, $date_to, $statuses ), $date_from, $date_to );
+    }
+
+    /**
+     * Same zamówienia sklepu WooCommerce z zakresu (2.13.0: „Przychód” w aplikacji liczy galerie i archiwum osobno —
+     * z `get_orders()` liczył je dwa razy, jako „Sklep WooCommerce” i jako własne źródło).
+     *
+     * @param string $date_from Data początkowa (format: Y-m-d)
+     * @param string $date_to Data końcowa (format: Y-m-d)
+     * @param array $statuses Statusy zamówień do uwzględnienia
+     * @return array Tablica zamówień
+     */
+    public function get_woo_orders( $date_from, $date_to = null, $statuses = array( 'completed', 'processing' ) ) {
         // Jeśli nie podano daty końcowej, użyj dzisiejszej daty
         if ( null === $date_to ) {
             $date_to = current_time( 'Y-m-d' );
@@ -79,9 +95,7 @@ class FotoZlecenia_Accounting_Table_Generator {
             }
         }
 
-        // 2.6.0: przychód ze wszystkich źródeł — dotąd raport widział tylko WooCommerce, a nowy sklep sprzedaje przez
-        // galerie (Fluent Cart). Z kasy Woo zamówienia z galerii są już wyżej; archiwum = stary sklep z paczki eksportu.
-        return FotoZlecenia_Raport_Zrodla::dolacz( $orders_data, $date_from, $date_to );
+        return $orders_data;
     }
 
     /**

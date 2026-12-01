@@ -1,5 +1,22 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.13.0] — 2026-12-01 — status realizacji zamówień z galerii, numer FC, przychód bez dubli
+
+### Added
+- **Status realizacji opłaconego zamówienia z galerii:** Opłacone → W realizacji → Zrealizowane (lista + „Zapisz”).
+  Fluent Cart kończy zamówienie przy wpłacie, więc dalszy etap prowadzą FotoZlecenia. „Powiadom klienta” (zaznaczone
+  domyślnie) wysyła wiadomość z numerem zamówienia tą samą drogą co „Wiadomość do klienta” — trafia do historii, a odpowiedź
+  klienta wraca do panelu. Ten sam status albo powrót do „Opłacone” = bez maila. Zrealizowane mają kolor zrealizowanych.
+  Tabela `fotozlecenia_realizacja` (schemat bazy 2.5.0); brak wpisu = Opłacone.
+- **Kod zamówienia w kasie pod naszym numerem** („#99” i pod spodem „Fluent Cart LRZ96COHYDYY” z linkiem do zamówienia
+  w panelu FC) — wymaga FotoWyboru 0.2.18 (API zleceń 7); ze starszym wiersz wygląda jak dotąd.
+
+### Fixed
+- **„Przychód” w aplikacji liczył galerie i archiwum dwa razy** — raz jako „Sklep WooCommerce”, raz jako własne źródło
+  (listopad: 1160 zł zamiast 580 zł, „Sklep WooCommerce (6) 580 zł” przy zerze zamówień Woo). Raport księgowy był dobry.
+- **Stare zamówienia: dwa razy „Zrealizowane”** („Zrealizowane” i „↺ jak w starym sklepie (Zrealizowane)”). Powrót do
+  statusu ze sklepu pokazuje się tylko przy innym statusie; zapis statusu takiego jak w sklepie nie zostawia własnej zmiany.
+
 ## [2.12.0] — 2026-11-30 — odpowiedzi klientów w panelu
 
 ### Added

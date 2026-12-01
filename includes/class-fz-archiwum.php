@@ -117,6 +117,18 @@ class FotoZlecenia_Archiwum {
         return isset( self::STATUSY[ (string) $status ] ) ? (string) $status : null;
     }
 
+    /** Czy status zmieniono w panelu na INNY niż w starym sklepie (2.13.0 — tylko wtedy jest do czego wracać). */
+    public static function zmieniony( array $w ) {
+        $lokalny = (string) ( $w['status_lokalny'] ?? '' );
+        return '' !== $lokalny && (string) ( $w['status'] ?? '' ) !== $lokalny;
+    }
+
+    /** Status do zapisu z formularza: taki sam jak w starym sklepie (albo spoza listy) = bez własnej zmiany (null). */
+    public static function status_do_zapisu( $wybrany, array $w ) {
+        $status = self::status_z_formularza( $wybrany );
+        return null === $status || (string) ( $w['status'] ?? '' ) === $status ? null : $status;
+    }
+
     /** Czy zamówienie liczy się do przychodu (status obowiązujący zrealizowane albo w realizacji). */
     public static function oplacone( array $w ) {
         return in_array( self::status( $w ), self::OPLACONE, true );

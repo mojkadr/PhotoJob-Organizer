@@ -119,7 +119,7 @@ class FotoZlecenia_Aplikacja_Api {
             return self::bez_cache( new WP_Error( 'fz_app_okres', 'Nieprawidłowy okres (daty RRRR-MM-DD, od ≤ do, najwyżej 400 dni).', array( 'status' => 400 ) ) );
         }
         list( $od, $do ) = $okres;
-        $sklep = class_exists( 'WooCommerce' ) ? FotoZlecenia_Accounting_Table_Generator::get_instance()->get_orders( $od, $do ) : array();
+        $sklep = class_exists( 'WooCommerce' ) ? FotoZlecenia_Accounting_Table_Generator::get_instance()->get_woo_orders( $od, $do ) : array(); // 2.13.0: bez galerii i archiwum — są niżej osobno.
         $wynik = FotoZlecenia_Aplikacja::podsumowanie( array( 'sklep' => $sklep, 'galerie' => FotoZlecenia_Raport_Zrodla::galerie( $od, $do ), 'archiwum' => FotoZlecenia_Raport_Zrodla::archiwum( $od, $do ) ) );
         return self::bez_cache( array( 'od' => $od, 'do' => $do ) + $wynik );
     }

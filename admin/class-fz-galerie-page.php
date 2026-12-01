@@ -29,6 +29,46 @@ class FotoZlecenia_Galerie_Page {
     private function __construct() {
         add_action( 'admin_menu', array( $this, 'menu' ), 20 );
         add_action( 'admin_post_fotozlecenia_galerie_potwierdz', array( $this, 'potwierdz' ) );
+        add_action( 'admin_post_fotozlecenia_galerie_status', array( $this, 'status' ) );
+    }
+
+    /**
+     * Status realizacji opłaconego zamówienia z galerii (2.13.0) i — gdy zaznaczone „powiadom klienta” — wiadomość
+     * do klienta tą samą drogą co „Wiadomość do klienta” (mail + historia zamówienia). Ten sam status = bez maila.
+     */
+    public function status() {
+        $id = absint( $_POST['zamowienie'] ?? 0 );
+        if ( ! current_user_can( self::CAP ) || ! wp_verify_nonce( (string) wp_unslash( $_POST['_wpnonce'] ?? '' ), 'fotozlecenia_galerie_status_' . $id ) ) {
+            wp_die( esc_html__( 'Brak uprawnień albo strona była zbyt długo otwarta — odśwież ją.', 'fotozlecenia' ), '', array( 'response' => 403 ) );
+        }
+        $status = FotoZlecenia_Realizacja::status_z_formularza( (string) wp_unslash( $_POST['status'] ?? '' ) );
+        $lista  = FotoZlecenia_Galerie::zamowienia( array( 'ids' => array( $id ), 'limit' => 1 ) );
+        $zam    = ! is_wp_error( $lista ) && isset( $lista[0] ) ? $lista[0] : null;
+        if ( null === $status || null === $zam || 'paid' !== $zam['status'] ) {
+            self::zapamietaj( array( 'typ' => 'error', 'tekst' => 'Status realizacji zmienisz tylko w opłaconym zamówieniu z galerii.' ) );
+        } else {
+            self::zapamietaj( self::zmien_status( $id, $zam['numer'], $status, ! empty( $_POST['powiadom'] ) ) );
+        }
+        wp_safe_redirect( wp_get_referer() ?: admin_url( 'admin.php?page=' . FotoZlecenia_Orders_Dashboard::PAGE_SLUG ) );
+        exit;
+    }
+
+    /** @return array{typ: string, tekst: string} */
+    private static function zmien_status( $id, $numer, $status, $powiadom ) {
+        $byl = FotoZlecenia_Realizacja::statusy( array( $id ) )[ $id ] ?? FotoZlecenia_Realizacja::DOMYSLNY;
+        if ( ! FotoZlecenia_Realizacja::ustaw( $id, $status, get_current_user_id() ) ) {
+            return array( 'typ' => 'error', 'tekst' => 'Nie udało się zapisać statusu.' );
+        }
+        $tekst = sprintf( 'Zamówienie #%s: %s.', $numer, FotoZlecenia_Realizacja::STATUSY[ $status ] );
+        $tresc = $byl === $status || ! $powiadom ? '' : FotoZlecenia_Realizacja::tresc( $status, $numer );
+        if ( '' === $tresc ) {
+            return array( 'typ' => 'success', 'tekst' => $tekst );
+        }
+        $wynik = FotoZlecenia_Wiadomosci::wyslij( 'galeria', $id, $tresc, get_current_user_id() );
+        if ( is_wp_error( $wynik ) ) {
+            return array( 'typ' => 'error', 'tekst' => $tekst . ' Klient nie dostał wiadomości: ' . $wynik->get_error_message() );
+        }
+        return array( 'typ' => $wynik['ok'] ? 'success' : 'error', 'tekst' => $tekst . ' Wiadomość do klienta: ' . $wynik['komunikat'] );
     }
 
     /** Stary adres (zakładki, zakładki przeglądarki) — schowany w menu, pokazuje wspólną listę. */

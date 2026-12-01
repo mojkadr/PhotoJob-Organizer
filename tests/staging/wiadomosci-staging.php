@@ -15,7 +15,7 @@ global $wpdb;
 add_filter( 'pre_wp_mail', '__return_true', 1 ); // Ten skrypt sam niczego nie wysyła.
 $stage  = (string) ( $args[0] ?? '' );
 $nazwa  = 'TEST WIADOMOSCI E2E — sesja 2026';
-$folder = '/MójKadr/Wtyczki/FotoDostep/TEST sesja';
+$folder = '/MójKadr/_Testy/TEST sesja';
 $adres  = 'fz-e2e-wiadomosci@example.com';
 $mu     = WPMU_PLUGIN_DIR . '/fz-e2e-wiadomosci-maile.php';
 $log    = dirname( ABSPATH ) . '/fz-e2e-wiadomosci-maile.log';

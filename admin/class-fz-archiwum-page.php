@@ -68,12 +68,12 @@ class FotoZlecenia_Archiwum_Page {
             wp_die( esc_html__( 'Brak uprawnień albo strona była zbyt długo otwarta — odśwież ją.', 'fotozlecenia' ), '', array( 'response' => 403 ) );
         }
         $surowy = sanitize_key( (string) wp_unslash( $_POST['status'] ?? '' ) );
-        $status = FotoZlecenia_Archiwum::status_z_formularza( $surowy );
         $w      = FotoZlecenia_Archiwum_Baza::jeden( $id );
-        if ( null === $w || ( null === $status && 'ze-sklepu' !== $surowy ) ) {
+        if ( null === $w || ( null === FotoZlecenia_Archiwum::status_z_formularza( $surowy ) && 'ze-sklepu' !== $surowy ) ) {
             FotoZlecenia_Galerie_Page::zapamietaj( array( 'typ' => 'error', 'tekst' => 'Nie ma takiego zamówienia w archiwum albo statusu.' ) );
         } else {
-            $ok = FotoZlecenia_Archiwum_Baza::ustaw_status( $id, $status );
+            $status = FotoZlecenia_Archiwum::status_do_zapisu( $surowy, $w ); // 2.13.0: taki jak w sklepie = bez własnej zmiany.
+            $ok     = FotoZlecenia_Archiwum_Baza::ustaw_status( $id, $status );
             FotoZlecenia_Galerie_Page::zapamietaj( array( 'typ' => $ok ? 'success' : 'error', 'tekst' => $ok ? sprintf( 'Zamówienie #%s z archiwum: %s.', $w['numer'], null === $status ? 'status jak w starym sklepie' : FotoZlecenia_Archiwum::STATUSY[ $status ] ) : 'Nie udało się zapisać statusu.' ) );
         }
         wp_safe_redirect( wp_get_referer() ?: admin_url( 'admin.php?page=' . FotoZlecenia_Orders_Dashboard::PAGE_SLUG ) );

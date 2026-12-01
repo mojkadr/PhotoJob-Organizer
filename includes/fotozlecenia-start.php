@@ -121,6 +121,7 @@ class FotoZlecenia_Plugin {
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-paczki.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-raport-zrodla.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-wiadomosci.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-realizacja.php'; // 2.13.0
         // Odpowiedzi klientów z Gmaila (2.12.0) — WP-Cron działa też poza kokpitem.
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-mime.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-imap.php';

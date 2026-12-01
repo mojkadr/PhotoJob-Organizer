@@ -14,7 +14,7 @@
 global $wpdb;
 $stage  = (string) ( $args[0] ?? '' );
 $nazwa  = 'TEST PAKOWANIE E2E — sesja 2026';
-$folder = '/MójKadr/Wtyczki/FotoDostep/TEST sesja';
+$folder = '/MójKadr/_Testy/TEST sesja';
 $ids    = 'fz_e2e_pakowanie_ids';
 $email  = 'fz-e2e-pakowanie@example.com';
 $tab    = static fn ( string $t ): string => FotoWybor\Sprzedaz\Db\table( $t );
