@@ -3,7 +3,8 @@
  * Status realizacji opłaconych zamówień z galerii (2.13.0). Kasa (Fluent Cart) kończy zamówienie przy wpłacie, a druk,
  * pakowanie i oddanie trwają dalej — ten status prowadzą FotoZlecenia: Opłacone → W realizacji → Zrealizowane.
  * Przy zmianie panel może wysłać klientowi wiadomość (ta sama droga i historia co „Wiadomość do klienta”, 2.7.0).
- * Brak wpisu w tabeli = Opłacone. Ekran: admin/class-fz-lista-galerie.php, zapis: admin/class-fz-galerie-page.php.
+ * Brak wpisu w tabeli = status wyliczony (`domyslny()`): Opłacone, a same JPG z wydanym dostępem — Zrealizowane (2.13.1).
+ * Ekran: admin/class-fz-lista-galerie.php, zapis: admin/class-fz-galerie-page.php.
  *
  * @package FotoZlecenia
  */
@@ -33,6 +34,22 @@ class FotoZlecenia_Realizacja {
     /** Status obowiązujący: zapis z tabeli; brak albo wartość spoza listy = Opłacone. */
     public static function obowiazujacy( $zapis ) {
         return is_string( $zapis ) && isset( self::STATUSY[ $zapis ] ) ? $zapis : self::DOMYSLNY;
+    }
+
+    /**
+     * Status bez ręcznej zmiany (2.13.1): zamówienie z samymi JPG (wersja cyfrowa), opłacone i z wydanym dostępem
+     * (FotoDostęp: `done`, API zleceń 8 — `wydanie`) jest zrealizowane — nic więcej się z nim nie robi, a klient dostał
+     * już mail z linkiem. Reszta: Opłacone. Bez pola `wydanie` (starszy FotoWybór) — Opłacone.
+     */
+    public static function domyslny( array $z ) {
+        $linie = (array) ( $z['linie'] ?? array() );
+        $jpg   = array() !== $linie && array( 'cyfrowa' ) === array_values( array_unique( array_column( $linie, 'rodzaj' ) ) );
+        return 'paid' === ( $z['status'] ?? '' ) && $jpg && 'done' === ( $z['wydanie'] ?? '' ) ? 'zrealizowane' : self::DOMYSLNY;
+    }
+
+    /** Wartość do zapisu: status równy wyliczonemu (`domyslny()`) = bez wpisu (null), inny = zapis (wygrywa z wyliczonym). */
+    public static function do_zapisu( $status, $domyslny ) {
+        return $status === $domyslny ? null : $status;
     }
 
     /** Wiadomość do klienta po zmianie na `$status` ('' = bez wiadomości: powrót do „Opłacone” albo zły status). */
@@ -82,10 +99,10 @@ class FotoZlecenia_Realizacja {
         return $out;
     }
 
-    /** Zapis statusu; „Opłacone” kasuje wpis (stan wyjściowy). */
-    public static function ustaw( $id, $status, $autor ) {
+    /** Zapis statusu; status równy wyliczonemu (`domyslny()`) kasuje wpis — wtedy obowiązuje wyliczony. */
+    public static function ustaw( $id, $status, $autor, $domyslny = self::DOMYSLNY ) {
         global $wpdb;
-        if ( self::DOMYSLNY === $status ) {
+        if ( null === self::do_zapisu( $status, $domyslny ) ) {
             return false !== $wpdb->delete( self::tabela(), array( 'galeria_id' => (int) $id ) );
         }
         return false !== $wpdb->replace( self::tabela(), array( 'galeria_id' => (int) $id, 'status' => (string) $status, 'autor' => (int) $autor, 'zmieniono' => current_time( 'mysql', true ) ) );

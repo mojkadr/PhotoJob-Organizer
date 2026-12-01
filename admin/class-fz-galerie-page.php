@@ -47,16 +47,16 @@ class FotoZlecenia_Galerie_Page {
         if ( null === $status || null === $zam || 'paid' !== $zam['status'] ) {
             self::zapamietaj( array( 'typ' => 'error', 'tekst' => 'Status realizacji zmienisz tylko w opłaconym zamówieniu z galerii.' ) );
         } else {
-            self::zapamietaj( self::zmien_status( $id, $zam['numer'], $status, ! empty( $_POST['powiadom'] ) ) );
+            self::zapamietaj( self::zmien_status( $id, $zam['numer'], $status, ! empty( $_POST['powiadom'] ), FotoZlecenia_Realizacja::domyslny( $zam ) ) );
         }
         wp_safe_redirect( wp_get_referer() ?: admin_url( 'admin.php?page=' . FotoZlecenia_Orders_Dashboard::PAGE_SLUG ) );
         exit;
     }
 
     /** @return array{typ: string, tekst: string} */
-    private static function zmien_status( $id, $numer, $status, $powiadom ) {
-        $byl = FotoZlecenia_Realizacja::statusy( array( $id ) )[ $id ] ?? FotoZlecenia_Realizacja::DOMYSLNY;
-        if ( ! FotoZlecenia_Realizacja::ustaw( $id, $status, get_current_user_id() ) ) {
+    private static function zmien_status( $id, $numer, $status, $powiadom, $domyslny = FotoZlecenia_Realizacja::DOMYSLNY ) {
+        $byl = FotoZlecenia_Realizacja::statusy( array( $id ) )[ $id ] ?? $domyslny;
+        if ( ! FotoZlecenia_Realizacja::ustaw( $id, $status, get_current_user_id(), $domyslny ) ) {
             return array( 'typ' => 'error', 'tekst' => 'Nie udało się zapisać statusu.' );
         }
         $tekst = sprintf( 'Zamówienie #%s: %s.', $numer, FotoZlecenia_Realizacja::STATUSY[ $status ] );

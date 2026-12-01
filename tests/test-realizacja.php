@@ -22,4 +22,10 @@ t_assert( 'wiadomość „zrealizowane”: numer pakietu z góry (P12)', array( 
 t_assert( 'powrót do „Opłacone” — bez wiadomości do klienta', FotoZlecenia_Realizacja::tresc( 'oplacone', '99' ), '' );
 t_assert( 'error: status spoza listy — bez wiadomości', FotoZlecenia_Realizacja::tresc( 'wc-completed', '99' ), '' );
 
+/* --- 2.13.1: same JPG po wydaniu dostępu = Zrealizowane bez ręcznej zmiany */
+$jpg = array( 'status' => 'paid', 'wydanie' => 'done', 'linie' => array( array( 'rodzaj' => 'cyfrowa' ), array( 'rodzaj' => 'cyfrowa' ) ) );
+t_assert( 'same JPG, opłacone, dostęp wydany → Zrealizowane', FotoZlecenia_Realizacja::domyslny( $jpg ), 'zrealizowane' );
+t_assert( 'error: odbitka obok JPG, dostęp w kolejce / z błędem, nieopłacone, bez linii, stary FotoWybór (bez pola wydania) → Opłacone', array( FotoZlecenia_Realizacja::domyslny( array( 'linie' => array( array( 'rodzaj' => 'cyfrowa' ), array( 'rodzaj' => 'odbitka' ) ) ) + $jpg ), FotoZlecenia_Realizacja::domyslny( array( 'wydanie' => 'pending' ) + $jpg ), FotoZlecenia_Realizacja::domyslny( array( 'wydanie' => 'error' ) + $jpg ), FotoZlecenia_Realizacja::domyslny( array( 'status' => 'pending' ) + $jpg ), FotoZlecenia_Realizacja::domyslny( array( 'linie' => array() ) + $jpg ), FotoZlecenia_Realizacja::domyslny( array( 'status' => 'paid', 'linie' => $jpg['linie'] ) ) ), array_fill( 0, 6, 'oplacone' ) );
+t_assert( 'zapis: status równy wyliczonemu = bez wpisu (null); inny zostaje — także „Opłacone” przy JPG wydanym', array( FotoZlecenia_Realizacja::do_zapisu( 'zrealizowane', 'zrealizowane' ), FotoZlecenia_Realizacja::do_zapisu( 'oplacone', 'oplacone' ), FotoZlecenia_Realizacja::do_zapisu( 'oplacone', 'zrealizowane' ), FotoZlecenia_Realizacja::do_zapisu( 'w_realizacji', 'oplacone' ) ), array( null, null, 'oplacone', 'w_realizacji' ) );
+
 t_assert( 'klasa wiersza: zrealizowane jak zrealizowane w sklepie, reszta bez zmiany', array( FotoZlecenia_Realizacja::klasa( 'zrealizowane' ), FotoZlecenia_Realizacja::klasa( 'w_realizacji' ), FotoZlecenia_Realizacja::klasa( 'oplacone' ) ), array( 'status-wc-completed', '', '' ) );

@@ -1,5 +1,12 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.13.1] — 2026-12-01 — same JPG po wydaniu dostępu = Zrealizowane
+
+### Changed
+- Zamówienie z galerii z samymi JPG (wersja cyfrowa), opłacone i z wydanym dostępem (FotoDostęp), ma status
+  „Zrealizowane” bez ręcznej zmiany — klient dostał już mail z linkiem, więc bez dodatkowej wiadomości. Ręczny status
+  wygrywa; „Opłacone” da się ustawić także przy wydanym JPG. Wymaga FotoWyboru 0.2.19 (API zleceń 8: `wydanie`).
+
 ## [2.13.0] — 2026-12-01 — status realizacji zamówień z galerii, numer FC, przychód bez dubli
 
 ### Added

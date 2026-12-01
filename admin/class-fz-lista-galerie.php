@@ -32,7 +32,7 @@ class FotoZlecenia_Lista_Galerie {
         }
         $statusy = FotoZlecenia_Realizacja::statusy( array_column( $lista, 'id' ) ); // 2.13.0: jedno zapytanie na listę.
         foreach ( $lista as $i => $z ) {
-            $lista[ $i ]['realizacja'] = $statusy[ (int) $z['id'] ] ?? FotoZlecenia_Realizacja::DOMYSLNY;
+            $lista[ $i ]['realizacja'] = $statusy[ (int) $z['id'] ] ?? FotoZlecenia_Realizacja::domyslny( $z ); // 2.13.1: same JPG po wydaniu = Zrealizowane.
         }
         $r = FotoZlecenia_Lista::rozdziel( $lista, $f );
         return array( 'wszystkie' => $lista, 'blad' => count( $lista ) >= self::LIMIT ? 'Pokazano ' . self::LIMIT . ' najnowszych zamówień z galerii — zawęź daty, żeby zobaczyć starsze.' : '' ) + $r;
