@@ -15,8 +15,24 @@ class FotoZlecenia_Galerie {
 
     const API_MIN   = 2; // 2.4.0: zakres dat (wspólna lista) i miniatury zdjęć.
     const TYP_ODBITKA = 'Wydruk odbitki'; // Ten sam folder co klucz WAPF zamówień WooCommerce — obie drogi w jednej paczce.
+    const ROZMIAR     = '/(\d+)\s*[x×]\s*(\d+)/u';
+    const W_PAKIECIE  = ' (w pakiecie)'; // Dopisek FotoWyboru przy składnikach pakietu (PACKAGE_SUFFIX).
 
     /* ---------------------------------------------------------------- czysta logika */
+
+    /**
+     * Nazwa pozycji z formatem z cennika (2.10.0, API zleceń 5). W zamówieniu jest nazwa z chwili zakupu — po zmianie
+     * cennika bywa samo „Odbitka”, a rozmiar siedzi w formacie: „Odbitka” + „15×23” → „Odbitka 15×23”. Nazwa z rozmiarem
+     * zostaje; bez formatu (API 4, dodatek, pozycja usunięta z cennika) — sama nazwa.
+     */
+    public static function nazwa_pozycji( array $linia ) {
+        $nazwa  = trim( (string) $linia['nazwa'] );
+        $format = trim( (string) ( $linia['format'] ?? '' ) );
+        if ( '' !== $format && self::W_PAKIECIE === substr( $nazwa, -strlen( self::W_PAKIECIE ) ) ) {
+            return self::nazwa_pozycji( array( 'nazwa' => substr( $nazwa, 0, -strlen( self::W_PAKIECIE ) ), 'format' => $format ) ) . self::W_PAKIECIE;
+        }
+        return '' === $format || preg_match( self::ROZMIAR, $nazwa ) ? $nazwa : $nazwa . ' ' . $format;
+    }
 
     /**
      * Nazwa pozycji cennika → [folder typu, rozmiar]: „Odbitka 15×23” → [Wydruk odbitki, 15x23];
@@ -24,7 +40,7 @@ class FotoZlecenia_Galerie {
      */
     public static function format_z_nazwy( $nazwa ) {
         $nazwa = trim( (string) $nazwa );
-        if ( preg_match( '/(\d+)\s*[x×]\s*(\d+)/u', $nazwa, $m ) ) {
+        if ( preg_match( self::ROZMIAR, $nazwa, $m ) ) {
             return array( self::TYP_ODBITKA, $m[1] . 'x' . $m[2] );
         }
         $czesci = preg_split( '/\s+[—–-]\s+/u', $nazwa, 2 );
@@ -62,7 +78,8 @@ class FotoZlecenia_Galerie {
 
     /** Jeden plik do druku (zdjęcie × pozycja cennika). Zdjęcia spoza galerii = wiersz z błędem, nie pominięcie. */
     private static function wiersz( array $zam, array $linia, array $zdjecie, $numer, $build_root ) {
-        list( $typ, $rozmiar ) = self::format_z_nazwy( $linia['nazwa'] );
+        $pozycja = self::nazwa_pozycji( $linia );
+        list( $typ, $rozmiar ) = self::format_z_nazwy( $pozycja );
         $plik  = (string) $zdjecie['plik'];
         $nazwa = basename( $plik );
         $kropka = strrpos( $nazwa, '.' );
@@ -73,7 +90,7 @@ class FotoZlecenia_Galerie {
         return array(
             'zamowienie'      => (int) $zam['id'],
             'numer'           => (string) $zam['numer'],
-            'opis'            => $linia['nazwa'] . ' — ' . ( '' === $plik ? 'zdjęcie nr ' . (int) $zdjecie['id'] : $nazwa ),
+            'opis'            => $pozycja . ' — ' . ( '' === $plik ? 'zdjęcie nr ' . (int) $zdjecie['id'] : $nazwa ),
             'blad'            => '' === $plik ? 'Zdjęcia nie ma już w galerii — sprawdź sesję w FotoWyborze.' : '',
             'source_dir'      => rtrim( rtrim( (string) $zam['folder'], '/' ) . '/' . dirname( $plik ), '/.' ),
             'source_file'     => $nazwa,
@@ -192,6 +209,18 @@ class FotoZlecenia_Galerie {
             return new WP_Error( 'fotozlecenia_stary_fotowybor', __( 'Usuwanie zamówień z galerii wymaga FotoWyboru 0.2.2 lub nowszego.', 'fotozlecenia' ) );
         }
         return \FotoWybor\Sprzedaz\Api\usun_z_galerii( $ids );
+    }
+
+    /**
+     * Adres klienta zamówienia z galerii (2.7.0, API zleceń 4) — na niego idzie „Wiadomość do klienta”. '' = nie znamy.
+     *
+     * @return string|WP_Error
+     */
+    public static function email( $id ) {
+        if ( ! self::dostepne() || \FotoWybor\Sprzedaz\Api\API_ZLECENIA < 4 || ! function_exists( 'FotoWybor\Sprzedaz\Api\email_zamowienia' ) ) {
+            return new WP_Error( 'fotozlecenia_stary_fotowybor', __( 'Wiadomości do zamówień z galerii wymagają FotoWyboru 0.2.14 lub nowszego.', 'fotozlecenia' ) );
+        }
+        return \FotoWybor\Sprzedaz\Api\email_zamowienia( (int) $id );
     }
 
     /** @return true|WP_Error */

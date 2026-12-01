@@ -11,7 +11,7 @@ files = []
 for f in ['fotozlecenia.php', 'README.md', 'CHANGELOG.md', 'VERSION']:
     if os.path.isfile(f):
         files.append(f)
-for d in ['includes', 'admin']:
+for d in ['includes', 'admin', 'aplikacja']:  # 2.8.0: aplikacja na telefon (HTML, CSS, JS, ikony)
     for root, _, fs in os.walk(d):
         for fn in fs:
             files.append(os.path.join(root, fn))

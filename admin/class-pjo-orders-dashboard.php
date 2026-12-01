@@ -651,6 +651,7 @@ class FotoZlecenia_Orders_Dashboard {
             </h1>
             <?php FotoZlecenia_FotoPanel::zakladki(); ?>
             <?php FotoZlecenia_Lista_Galerie::render_komunikat(); ?>
+            <?php if ( ! $is_worker ) { FotoZlecenia_Wiadomosci_Panel::powiadomienie(); } // 2.12.0: nowe odpowiedzi klientów. ?>
             <?php if ( '' !== $galerie['blad'] ) : ?>
                 <div class="notice notice-warning inline" data-fz-galerie-blad><p><?php echo esc_html( $galerie['blad'] ); ?></p></div>
             <?php endif; ?>
@@ -804,6 +805,11 @@ class FotoZlecenia_Orders_Dashboard {
 
             <?php $this->render_pagination( $f, $total_pages, $total ); ?>
         </div>
+        <?php
+        if ( ! $is_worker ) {
+            FotoZlecenia_Wiadomosci_Panel::skrypt(); // 2.7.0: wiadomości do klienta w rozwiniętym wierszu.
+        }
+        ?>
 
         <style>
         .pjo-dashboard .title-count { background:#2271b1; color:#fff; padding:2px 10px; border-radius:10px; font-size:13px; vertical-align:middle; margin-left:8px; }
@@ -1607,6 +1613,7 @@ class FotoZlecenia_Orders_Dashboard {
                 <?php if ( ! $is_worker ) : ?>
                     <button class="button button-small pjo-build-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Podgląd planu druku (budowanie zbiorczo → jeden folder, u góry)', 'fotozlecenia' ); ?>">🗂</button>
                     <button class="button button-small pjo-regrant-btn" data-order="<?php echo esc_attr( $oid ); ?>" title="<?php esc_attr_e( 'Photo Access: wymuś ponowne przyznanie dostępu (ponowny link do klienta)', 'fotozlecenia' ); ?>">🔓</button>
+                    <?php echo FotoZlecenia_Wiadomosci_Panel::przycisk( (string) $oid ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- składane z esc_*. ?>
                 <?php endif; ?>
                 <?php if ( ! empty( $meta['qnap_folder_path'] ) ) : ?>
                     <span class="pjo-built-flag" title="<?php echo esc_attr( $meta['qnap_folder_path'] ); ?>">✅</span>
@@ -1623,6 +1630,7 @@ class FotoZlecenia_Orders_Dashboard {
                 <?php else : // Zdjęcia z galerii od razu w stronie — pozycje Woo to tylko ceny z cennika. ?>
                     <div class="pjo-line-items-content" data-loaded="1"><?php echo FotoZlecenia_Lista_Galerie::linie_html( $galeria ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- składane z esc_*. ?></div>
                 <?php endif; ?>
+                <?php echo $is_worker ? '' : FotoZlecenia_Wiadomosci_Panel::panel( 'woo', $oid ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- składane z esc_*. ?>
             </td>
         </tr>
         <?php if ( ! $is_worker ) : ?>

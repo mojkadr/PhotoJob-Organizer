@@ -120,6 +120,14 @@ class FotoZlecenia_Plugin {
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-baza.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-paczki.php';
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-raport-zrodla.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-wiadomosci.php';
+        // Odpowiedzi klientów z Gmaila (2.12.0) — WP-Cron działa też poza kokpitem.
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-mime.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-imap.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-odpowiedzi.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja-urzadzenia.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja-api.php';
 
         // Moduł FotoPanelu (2.2.0): menu, licencja i aktualizacje rdzenia.
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-fotopanel.php';
@@ -132,6 +140,11 @@ class FotoZlecenia_Plugin {
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-galerie-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-galerie.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-usuwanie.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-wiadomosci-panel.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-odpowiedzi-panel.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-aplikacja-admin.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-konto.php';
+            require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-konto-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-archiwum-page.php';
             require_once FOTOZLECENIA_PLUGIN_DIR . 'admin/class-fz-lista-archiwum.php';
         }
@@ -142,6 +155,8 @@ class FotoZlecenia_Plugin {
      */
     private function init_hooks() {
         FotoZlecenia_FotoPanel::boot();
+        FotoZlecenia_Aplikacja_Api::boot(); // 2.8.0: aplikacja na telefon — API i strona działają też poza kokpitem.
+        FotoZlecenia_Odpowiedzi::boot(); // 2.12.0: odpowiedzi klientów z Gmaila (WP-Cron co 10 minut).
         add_action( 'plugins_loaded', array( $this, 'check_requirements' ) );
         add_action( 'plugins_loaded', array( $this, 'init_admin_modules' ) );
         add_action( 'plugins_loaded', array( $this, 'maybe_upgrade_db' ) );
@@ -214,6 +229,9 @@ class FotoZlecenia_Plugin {
             FotoZlecenia_Galerie_Page::get_instance();
             FotoZlecenia_Miniatury::boot();
             FotoZlecenia_Usuwanie::boot();
+            FotoZlecenia_Wiadomosci_Panel::boot();
+            FotoZlecenia_Aplikacja_Admin::boot();
+            FotoZlecenia_Konto_Page::boot();
             FotoZlecenia_Archiwum_Page::get_instance();
         }
     }

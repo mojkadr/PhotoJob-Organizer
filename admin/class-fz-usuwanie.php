@@ -38,6 +38,7 @@ class FotoZlecenia_Usuwanie {
             $g = array( 'usuniete' => array(), 'bledy' => array_fill_keys( $gal, $g->get_error_message() ) );
         }
         FotoZlecenia_Galerie_Druk::zapomnij( $g['usuniete'] );
+        FotoZlecenia_Wiadomosci::zapomnij( $g['usuniete'] ); // 2.7.0: historia wiadomości z adresami klientów.
         wp_send_json_success( array( 'tekst' => FotoZlecenia_Lista::podsumowanie_usuwania( count( $kosz['ok'] ), $kosz['bledy'], $g ), 'bledy' => count( $kosz['bledy'] ) + count( $g['bledy'] ) ) );
     }
 

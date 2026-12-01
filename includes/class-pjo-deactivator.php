@@ -16,5 +16,6 @@ class FotoZlecenia_Deactivator {
 
     public static function deactivate() {
         flush_rewrite_rules();
+        wp_clear_scheduled_hook( 'fotozlecenia_odpowiedzi' ); // 2.12.0: odczyt odpowiedzi klientów z Gmaila.
     }
 }

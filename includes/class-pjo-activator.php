@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FotoZlecenia_Activator {
 
-    const DB_VERSION = '2.1.0'; // 2.1.0: tabela archiwum starych zamówień (FotoZlecenia 2.6.0).
+    const DB_VERSION = '2.4.0'; // 2.4.0: odpowiedzi klientów w tabeli wiadomości (2.12.0); 2.3.0: urządzenia aplikacji na telefon (2.8.0); 2.2.0: wiadomości do klientów (2.7.0); 2.1.0: archiwum (2.6.0).
     const DB_VERSION_OPTION = 'fotozlecenia_db_version';
 
     /**
@@ -148,6 +148,15 @@ class FotoZlecenia_Activator {
         // 2.6.0: stare zamówienia z paczki eksportu starego sklepu (bez zamówień WooCommerce i Fluent Carta).
         require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-archiwum-baza.php';
         dbDelta( FotoZlecenia_Archiwum_Baza::sql_tabeli( $charset_collate ) );
+
+        // 2.7.0: historia wiadomości do klientów zamówień z galerii (zamówienia sklepu mają notatki WooCommerce).
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-wiadomosci.php';
+        dbDelta( FotoZlecenia_Wiadomosci::sql_tabeli( $charset_collate ) );
+
+        // 2.8.0: telefony podłączone do aplikacji (skrót tokenu, nie token).
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja.php';
+        require_once FOTOZLECENIA_PLUGIN_DIR . 'includes/class-fz-aplikacja-urzadzenia.php';
+        dbDelta( FotoZlecenia_Aplikacja_Urzadzenia::sql_tabeli( $charset_collate ) );
 
         $label_sheets = $wpdb->prefix . 'fotozlecenia_label_sheets';
         $sql_labels = "CREATE TABLE {$label_sheets} (

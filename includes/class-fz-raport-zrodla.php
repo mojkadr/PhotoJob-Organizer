@@ -34,7 +34,7 @@ class FotoZlecenia_Raport_Zrodla {
     }
 
     /** Opłacone zamówienia z galerii FotoWyboru z zakresu (bez FotoWyboru — nic). */
-    private static function galerie( $date_from, $date_to ) {
+    public static function galerie( $date_from, $date_to ) {
         if ( ! FotoZlecenia_Galerie::dostepne() ) {
             return array();
         }
@@ -50,7 +50,7 @@ class FotoZlecenia_Raport_Zrodla {
     }
 
     /** Opłacone zamówienia starego sklepu z archiwum (status obowiązujący: zrealizowane albo w realizacji). */
-    private static function archiwum( $date_from, $date_to ) {
+    public static function archiwum( $date_from, $date_to ) {
         $out = array();
         foreach ( FotoZlecenia_Archiwum_Baza::lista( self::gmt( $date_from, '00:00:00' ), self::gmt( $date_to, '23:59:59' ) ) as $w ) {
             if ( FotoZlecenia_Archiwum::oplacone( $w ) ) {

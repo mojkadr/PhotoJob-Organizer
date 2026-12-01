@@ -88,12 +88,13 @@ class FotoZlecenia_Lista_Galerie {
         echo '<td>' . esc_html( get_date_from_gmt( $z['utworzone'], 'Y-m-d' ) ) . '</td><td>#' . esc_html( $z['numer'] ) . '</td>';
         echo '<td>' . esc_html( $z['klient'] ) . ' ' . self::znacznik( $z ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- znacznik() składa z esc_*.
         if ( ! $is_worker ) {
-            echo '<td>—</td><td><strong>' . esc_html( number_format_i18n( $z['kwota'] / 100, 2 ) ) . ' zł</strong></td>';
+            echo '<td>' . self::kontakt_html( $z ) . '</td><td><strong>' . esc_html( number_format_i18n( $z['kwota'] / 100, 2 ) ) . ' zł</strong></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kontakt_html() składa z esc_*.
             echo '<td>' . self::stan_html( $z, $propozycja ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stan_html() składa z esc_*.
             echo '<td>' . esc_html( self::KASY[ $z['kasa'] ] ?? $z['kasa'] ) . '</td>';
         }
-        echo '<td></td><td>' . ( '' === $paczka ? '' : '<span class="pjo-batch-badge" data-fz-w-paczce>🖨 ' . esc_html( $paczka ) . '</span>' ) . '</td></tr>';
-        echo '<tr id="pjo-items-' . esc_attr( $id ) . '" class="pjo-line-items-row" style="display:none;"><td colspan="' . ( $is_worker ? 6 : 11 ) . '"><div class="pjo-line-items-content" data-loaded="1">' . self::linie_html( $z ) . '</div></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- linie_html() składa z esc_*.
+        echo '<td></td><td>' . ( $is_worker ? '' : FotoZlecenia_Wiadomosci_Panel::przycisk( $id, FotoZlecenia_Wiadomosci::nowe_odpowiedzi()[ (int) $z['id'] ]['ile'] ?? 0 ) . ' ' ) . ( '' === $paczka ? '' : '<span class="pjo-batch-badge" data-fz-w-paczce>🖨 ' . esc_html( $paczka ) . '</span>' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- przycisk() składa z esc_*.
+        $wiadomosci = $is_worker ? '' : FotoZlecenia_Wiadomosci_Panel::panel( 'galeria', (int) $z['id'] ); // 2.7.0
+        echo '<tr id="pjo-items-' . esc_attr( $id ) . '" class="pjo-line-items-row" style="display:none;"><td colspan="' . ( $is_worker ? 6 : 11 ) . '"><div class="pjo-line-items-content" data-loaded="1">' . self::linie_html( $z ) . '</div>' . $wiadomosci . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- linie_html() i panel() składają z esc_*.
     }
 
     /** Oznaczenie „z galerii: sesja” przy kliencie (także na wierszu sklepu z kasy WooCommerce). */
@@ -117,21 +118,75 @@ class FotoZlecenia_Lista_Galerie {
         return $html;
     }
 
-    /** Pozycje zamówienia z galerii z miniaturami FotoPanelu (od razu w stronie — bez dodatkowego zapytania). */
+    /** Kontakt w kolumnie listy: e-mail (API zleceń 5) i pod nim telefon (API 6) z kasy, jak przy zamówieniach sklepu; bez obu „—”. */
+    public static function kontakt_html( array $z ) {
+        $email   = (string) ( $z['email'] ?? '' );
+        $telefon = trim( (string) ( $z['telefon'] ?? '' ) ); // API 6 — kasa Fluent Cart wymaga telefonu od 30.11.2026.
+        $czesci  = array();
+        if ( '' !== $email ) {
+            $czesci[] = '<a href="mailto:' . esc_attr( $email ) . '" data-fz-email>' . esc_html( $email ) . '</a>';
+        }
+        if ( '' !== $telefon ) {
+            $czesci[] = '<a href="tel:' . esc_attr( (string) preg_replace( '/[^\d+]/', '', $telefon ) ) . '" data-fz-telefon>' . esc_html( $telefon ) . '</a>';
+        }
+        return array() === $czesci ? '—' : implode( '<br>', $czesci );
+    }
+
+    /**
+     * Pozycje zamówienia z galerii do pakowania (2.10.0): wiersz na każde zdjęcie — plik × sztuki — kwota, pod spodem
+     * rodzaj pozycji z formatem i ceną oraz dziecko (jak w starym sklepie); dodatki i pakiet osobno, z kwotą.
+     * Miniatury FotoPanelu od razu w stronie — bez dodatkowego zapytania.
+     */
     public static function linie_html( array $z ) {
         if ( array() === $z['linie'] ) {
             return '<em>' . esc_html__( 'Pakiet opłacony z góry — bez pozycji do druku.', 'fotozlecenia' ) . '</em>';
         }
         $html = '';
         foreach ( $z['linie'] as $l ) {
-            $html .= '<div class="pjo-line-item" data-fz-linia><div class="pjo-thumbs">';
-            foreach ( $l['zdjecia'] as $zd ) {
-                $nazwa = basename( (string) $zd['plik'] );
-                $html .= '' === (string) ( $zd['miniatura'] ?? '' ) ? '<span class="pjo-thumb-brak" title="' . esc_attr__( 'Zdjęcia nie ma już w galerii', 'fotozlecenia' ) . '">?</span>' : '<img src="' . esc_url( $zd['miniatura'] ) . '" width="60" height="60" loading="lazy" style="object-fit:cover;" class="pjo-thumb" data-large="' . esc_url( $zd['miniatura'] ) . '" data-name="' . esc_attr( $nazwa . ' × ' . (int) $zd['sztuki'] ) . '" title="' . esc_attr( $nazwa ) . '" data-fz-miniatura>';
-            }
-            $html .= '</div><div style="flex:1;"><strong>' . esc_html( $l['nazwa'] ) . '</strong> × ' . (int) $l['sztuki'] . ( '' === $l['dziecko'] ? '' : ' — ' . esc_html( basename( $l['dziecko'] ) ) ) . '</div></div>';
+            $html .= array() === $l['zdjecia'] ? self::pozycja_html( $l ) : self::zdjecia_html( $l );
         }
         return $html;
+    }
+
+    /** Każde zdjęcie linii w osobnym wierszu. Kwota zdjęcia tylko z API 5 (null = kwota linii nie wynika z cen). */
+    private static function zdjecia_html( array $l ) {
+        $opis = self::rodzaj( $l ) . ( '' === $l['dziecko'] ? '' : ' · ' . basename( $l['dziecko'] ) );
+        $html = '';
+        foreach ( $l['zdjecia'] as $zd ) {
+            $nazwa = '' === (string) $zd['plik'] ? __( 'zdjęcie usunięte z galerii', 'fotozlecenia' ) : basename( (string) $zd['plik'] );
+            $kwota = isset( $zd['kwota'] ) ? ' — ' . self::zl( $zd['kwota'] ) : '';
+            $html .= '<div class="pjo-line-item" data-fz-zdjecie><div class="pjo-thumbs">' . self::miniatura_html( $zd, $nazwa ) . '</div><div style="flex:1;"><strong>' . esc_html( $nazwa ) . '</strong> × ' . (int) $zd['sztuki'] . esc_html( $kwota ) . '<br><small data-fz-rodzaj>' . esc_html( $opis ) . '</small></div></div>';
+        }
+        return $html;
+    }
+
+    /** Linia bez zdjęć: dodatek (pudełko) albo sam pakiet — nazwa × sztuki — kwota. */
+    private static function pozycja_html( array $l ) {
+        $kwota = isset( $l['kwota'] ) ? ' — ' . self::zl( $l['kwota'] ) : '';
+        $opis  = ( 'pakiet' === $l['rodzaj'] ? __( 'Pakiet', 'fotozlecenia' ) : __( 'Dodatek bez zdjęcia', 'fotozlecenia' ) ) . ( '' === $l['dziecko'] ? '' : ' · ' . basename( $l['dziecko'] ) );
+        return '<div class="pjo-line-item" data-fz-pozycja><div style="flex:1;"><strong>' . esc_html( $l['nazwa'] ) . '</strong> × ' . (int) $l['sztuki'] . esc_html( $kwota ) . '<br><small data-fz-rodzaj>' . esc_html( $opis ) . '</small></div></div>';
+    }
+
+    /** „Wersja elektroniczna: JPG (35,00 zł)”, „Odbitka 15×23 (25,00 zł, kolejna 10,00 zł)”; ceny tylko z API 5. */
+    private static function rodzaj( array $l ) {
+        $nazwa = FotoZlecenia_Galerie::nazwa_pozycji( $l );
+        $tekst = 'cyfrowa' === $l['rodzaj'] ? __( 'Wersja elektroniczna', 'fotozlecenia' ) . ': ' . $nazwa : $nazwa;
+        if ( ! isset( $l['cena_pierwsza'], $l['cena_kolejna'] ) || 0 === (int) $l['cena_pierwsza'] + (int) $l['cena_kolejna'] ) {
+            return $tekst;
+        }
+        return $tekst . ' (' . self::zl( $l['cena_pierwsza'] ) . ( (int) $l['cena_pierwsza'] === (int) $l['cena_kolejna'] ? '' : ', ' . __( 'kolejna', 'fotozlecenia' ) . ' ' . self::zl( $l['cena_kolejna'] ) ) . ')';
+    }
+
+    private static function zl( $grosze ) {
+        return number_format_i18n( (int) $grosze / 100, 2 ) . ' zł';
+    }
+
+    /** Miniatura FotoPanelu z powiększeniem; zdjęcia spoza galerii — znak zapytania. */
+    private static function miniatura_html( array $zd, $nazwa ) {
+        if ( '' === (string) ( $zd['miniatura'] ?? '' ) ) {
+            return '<span class="pjo-thumb-brak" title="' . esc_attr__( 'Zdjęcia nie ma już w galerii', 'fotozlecenia' ) . '">?</span>';
+        }
+        return '<img src="' . esc_url( $zd['miniatura'] ) . '" width="60" height="60" loading="lazy" style="object-fit:cover;" class="pjo-thumb" data-large="' . esc_url( $zd['miniatura'] ) . '" data-name="' . esc_attr( $nazwa . ' × ' . (int) $zd['sztuki'] ) . '" title="' . esc_attr( $nazwa ) . '" data-fz-miniatura>';
     }
 
     /* ---------------------------------------------------------------- paczka druku */

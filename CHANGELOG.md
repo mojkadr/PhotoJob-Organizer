@@ -1,5 +1,110 @@
 # CHANGELOG — FotoZlecenia (dawniej PhotoJob Organizer)
 
+## [2.12.0] — 2026-11-30 — odpowiedzi klientów w panelu
+
+### Added
+- **Odpowiedzi klientów w historii wiadomości.** Klient klika „Odpowiedz” na „Wiadomość do zamówienia #…” — odpowiedź
+  idzie na Gmail sklepu (Reply-To maili sklepu), a FotoZlecenia co 10 minut (WP-Cron) przenoszą ją do historii wiadomości
+  tego zamówienia z galerii: zielony wpis „↩ odpowiedź klienta · adres”, bez cytatu naszej wiadomości i bez podpisu.
+  Dopasowanie: numer „#NR” w temacie i nadawca = adres, na który poszła wiadomość z tym numerem. Inne maile są pomijane.
+- **Znaczek nowych odpowiedzi** przy ✉ na liście zamówień i komunikat nad listą z numerami zamówień (także spoza filtra
+  dat). Otwarcie historii oznacza odpowiedzi jako przeczytane.
+- **Ustawienia → „Odpowiedzi klientów”:** konto Gmail i hasło aplikacji Google (szyfrowane jak hasło NAS-a, nigdy nie
+  wraca do formularza), stan ostatniego sprawdzenia, „Zapisz i sprawdź pocztę teraz”.
+- Panel tylko czyta skrzynkę (IMAP `EXAMINE` + `BODY.PEEK`): w Gmailu nic się nie zmienia, mail zostaje nieprzeczytany.
+  Własny klient IMAP po TLS — PHP na Hostido nie ma rozszerzenia `imap`. Maile Gmail, Outlook (Windows-1250), iPhone,
+  ISO-8859-2, sam HTML.
+
+### Changed
+- Tabela `fotozlecenia_wiadomosci`: kolumny `od_klienta`, `nowa`, `message_id` (unikalny — ten sam mail nie wejdzie dwa
+  razy). Schemat bazy 2.4.0. Nagłówek panelu w wierszu: „Wiadomości z klientem”.
+
+Bez FotoWyboru (tylko sklep WooCommerce) zakładka działa, ale odpowiedzi na notatki WooCommerce nie są czytane.
+
+## [2.11.0] — 2026-11-30 — telefon klienta przy zamówieniu z galerii
+
+### Added
+- **Telefon klienta** w kolumnie kontaktu zamówienia z galerii, pod e-mailem, jako link `tel:` — jak przy zamówieniach
+  starego sklepu. Kasa Fluent Cart wymaga telefonu od 30.11.2026; starsze zamówienia i pakiet z góry go nie mają.
+
+Wymaga FotoWyboru 0.2.16 (API zleceń 6: telefon przy zamówieniu). Ze starszym FotoWyborem kolumna pokazuje sam e-mail.
+
+## [2.10.0] — 2026-11-30 — pakowanie zamówień z galerii
+
+### Changed
+- Zamówienie z galerii na liście „Zamówienia”: **wiersz na każde zdjęcie** — plik × sztuki — kwota tego zdjęcia,
+  pod spodem rodzaj pozycji z ceną i dziecko („Odbitka 15×23 (25,00 zł, kolejna 10,00 zł) · Kacper F”,
+  „Wersja elektroniczna: JPG (35,00 zł)”), jak przy zamówieniach starego sklepu. Dodatki bez zdjęcia i pakiet osobno,
+  z kwotą. Kwota zdjęcia: pierwsza sztuka pozycji po cenie pierwszej, kolejne po cenie kolejnej (reguła wyceny FotoWyboru).
+- **E-mail klienta** w kolumnie kontaktu zamówienia z galerii (był „—”). Telefonu kasa galerii nie zbiera.
+
+### Fixed
+- Pozycja kupiona, gdy w cenniku nazywała się samo „Odbitka” (rozmiar tylko w formacie), pokazuje i drukuje się
+  z rozmiarem z cennika: „Odbitka 15×23”, folder `Wydruk odbitki/15x23` (wcześniej folder „Odbitka” bez rozmiaru).
+  Także składniki pakietu („Odbitka 15×23 (w pakiecie)”).
+
+Wymaga FotoWyboru 0.2.15 (API zleceń 5: format, ceny i kwoty przy zdjęciach, adresy listy jednym zapytaniem do kasy).
+Ze starszym FotoWyborem lista działa jak dotąd, bez kwot, formatu i adresu.
+
+## [2.9.0] — 2026-11-30 — konto klienta: co widzi w „Moich zdjęciach”
+
+### Added
+- **Zakładka „Konto klienta”**: szukanie po e-mailu, imieniu i nazwisku (słowa w dowolnej kolejności, także imię
+  i nazwisko z danych rozliczeniowych) albo numerze zamówienia (stary sklep, numer kasy albo nasz numer z galerii).
+  Dla każdej osoby (do 5): czy ma konto, ile zdjęć może TERAZ pobrać z konta, a przy każdym zamówieniu: nowy sklep —
+  stan wersji cyfrowej, link, linie z nazwami plików (także zamówienia złożone bez logowania — kasa nie przypina ich
+  do konta, więc klient ich tam nie widzi); stary sklep — galeria na QNAP-ie z kodem, nazwy zdjęć, termin.
+- Linki QNAP sprawdzane na żywo ze strony udostępniania (`SSID` / `ERR_CODE`, wynik 10 minut w pamięci): „✓ link działa”,
+  „✗ link nie istnieje” (zdjęcia za nim nie liczą się jako dostępne), „? nie udało się sprawdzić”.
+- Ostrzeżenia tam, gdzie „zdjęcia są na koncie” byłoby nieprawdą: zakup bez logowania przy istniejącym koncie (archiwum
+  nie przypięło go do konta), gość bez konta, zdjęcia z Dysku Google bez pliku, dostęp wygasły, zamówienie anulowane,
+  wersja cyfrowa niewydana / w przygotowaniu / z błędem. Tylko odczyt; uprawnienie jak zarządzanie zamówieniami.
+
+## [2.8.0] — 2026-11-30 — aplikacja na telefon
+
+### Added
+- **Aplikacja na telefon** pod `/fotozlecenia-app/` (ikona na ekranie głównym iPhone'a, manifest, ciemny motyw):
+  **Wpłaty** — zamówienia z galerii czekające na wpłatę (numer, kwota, dziecko, sesja, „wersja cyfrowa”) i „Wpłata
+  zaksięgowana” z pytaniem; potwierdzenie idzie tą samą ścieżką co „Potwierdź wpłatę” w panelu (kontrakt FotoWyboru:
+  kasa, dziennik z dopiskiem „(aplikacja)”, wydanie wersji cyfrowej — od razu, bo API kopie WP-Cron).
+  **Przychód** — ten miesiąc / poprzedni / ten rok / własny zakres (do 400 dni) ze wszystkich źródeł raportu księgowego:
+  galerie, sklep WooCommerce, stary sklep z archiwum; sumy w groszach. **Telefon** — konto, nazwa, „Odłącz”.
+- **Parowanie kodem**: panel FotoZlecenia → „Aplikacja na telefon” → „Pokaż kod parowania” (8 znaków bez O/0/I/1/L,
+  10 minut, jednorazowy, nowy unieważnia poprzedni); lista podłączonych telefonów z „Odłącz”. Urządzenie = token
+  w ciasteczku `fz_app` (HttpOnly, Secure, SameSite=Strict, 400 dni), w bazie tylko SHA-256 tokenu
+  (tabela `fotozlecenia_urzadzenia`, schemat 2.3.0). Zmiany (POST) tylko z nagłówkiem `X-FZ-App`; limit 10 prób
+  parowania na 15 minut z jednego IP; odpowiedzi bez pamięci podręcznej (także LiteSpeed).
+- Do telefonu nie trafiają ścieżki ani pliki z NAS-a — karta wpłaty ma tylko numer, kwotę, dziecko, sesję i liczbę sztuk.
+
+## [2.7.0] — 2026-11-30 — wiadomości do klienta przy zamówieniu
+
+### Added
+- **„Wiadomości do klienta”** w rozwiniętym wierszu zamówienia (jak „Notatka dla klienta” w WooCommerce): historia
+  (najnowsze u góry), pole treści, „Wyślij do klienta” z pytaniem o adres; przycisk ✉ w akcjach wiersza rozwija wiersz
+  i stawia kursor w polu. Tylko dla zarządzających zamówieniami — pracownik recepcji panelu nie widzi.
+- Zamówienie sklepu: notatka dla klienta WooCommerce — mail „Notatka dla klienta” wysyła WooCommerce, historia to
+  notatki zamówienia (widać je też w edycji zamówienia Woo). Wyłączony w Woo mail = komunikat, że klient nic nie dostał.
+- Zamówienie z galerii (Fluent Cart, pakiet z góry): mail wysyłają FotoZlecenia w wyglądzie maili sklepu (karta: sklep,
+  „Wiadomość do zamówienia #N · sesja”, treść, „Odpowiedz na tego maila”) na adres z kontraktu FotoWyboru
+  (`email_zamowienia`, API zleceń 4 — z kasy, a przy pakiecie z góry pierwsza osoba zaproszona do sesji). Historia
+  w tabeli `fotozlecenia_wiadomosci`, także wiadomość, której poczta nie przyjęła („nie wysłano — błąd poczty”).
+  „Usuń zaznaczone” zabiera historię usuniętych zamówień z galerii. Stare zamówienia (archiwum) — bez wiadomości.
+- Treść jako czysty tekst: pusta linia = akapit, HTML z pola zostaje dosłownie (escapowany przy wyświetleniu), bez
+  znaków sterujących, do 5000 znaków. Zamówienie bez adresu = odmowa z podpowiedzią.
+- Wymaga FotoWyboru 0.2.14 (`API_ZLECENIA` 4) dla zamówień z galerii; starszy = komunikat w panelu, zamówienia sklepu
+  działają. Schemat bazy 2.2.0 (nowa tabela).
+
+### Pomiar
+- `tests/run.php` 136 OK; kontrole negatywne: 10 nowych (cel z formularza, pusta i za długa treść, brak adresu, HTML
+  w mailu i w historii, akapity, stan „nie wysłano”, znaki sterujące, entery z Windows) — każda pada. Test złapał
+  „galeria:7⏎” przechodzące przez `$` w wyrażeniu (poprawione na `\z`).
+- Staging `foto.`: `wiadomosci.e2e.js` Edge i Firefox po 12/12 + etap usuwania 2/2 — podrobiony nonce → 403; ✉ rozwija
+  wiersz z pustą historią i adresem; pusta treść bez wysyłki; wysyłka z pytaniem o adres → „Wysłano”, wpis w historii,
+  „<” i `<b>` dosłownie; notatka Woo; zamówienie bez adresu — pole wyłączone, a AJAX z ważnym nonce odmawia. Dowód z bazy
+  i z pliku przechwyconych maili (`wiadomosci-staging.php stan`): wiersz historii ok=1, notatka dla klienta Woo, dwa maile
+  na adres testowy, „Cena &lt; 50 zł” raz escapowane (bez `&amp;lt;`); po „Usuń zaznaczone” historia z galerii 1 → 0.
+  Mail z galerii w 390 i 1280 px: karta mieści się w ekranie, dwa akapity. Pliki na serwerze = paczki (172/172).
+
 ## [2.6.1] — 2026-11-29 — miniatury i czyste opcje w starych zamówieniach
 
 ### Fixed

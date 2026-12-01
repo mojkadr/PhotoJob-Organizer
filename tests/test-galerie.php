@@ -40,6 +40,13 @@ t_assert( 'odbitka „15×23” (znak mnożenia) → Wydruk odbitki / 15x23 (te 
 t_assert( 'karta z wariantem po myślniku → typ / wariant', FotoZlecenia_Galerie::format_z_nazwy( 'Karta Folio BOX — biała ramka' ), array( 'Karta Folio BOX', 'biała ramka' ) );
 t_assert( 'error: pozycja bez rozmiaru i wariantu → sam typ', FotoZlecenia_Galerie::format_z_nazwy( 'Harmonijka' ), array( 'Harmonijka', '' ) );
 
+/* --- 2.10.0: nazwa pozycji z formatem z cennika (API zleceń 5) — w zamówieniu jest nazwa z chwili zakupu */
+$nazwa_poz = static fn ( array $l ) => method_exists( 'FotoZlecenia_Galerie', 'nazwa_pozycji' ) ? FotoZlecenia_Galerie::nazwa_pozycji( $l ) : 'brak metody';
+t_assert( 'nazwa z chwili zakupu „Odbitka” + format z cennika „15×23” → „Odbitka 15×23”', $nazwa_poz( array( 'nazwa' => 'Odbitka', 'format' => '15×23' ) ), 'Odbitka 15×23' );
+t_assert( 'nazwa, która ma już rozmiar, zostaje (bez „20x30 20×30”)', $nazwa_poz( array( 'nazwa' => 'Odbitka 20x30', 'format' => '20×30' ) ), 'Odbitka 20x30' );
+t_assert( 'składnik pakietu: format przed „(w pakiecie)”', $nazwa_poz( array( 'nazwa' => 'Odbitka (w pakiecie)', 'format' => '15×23' ) ), 'Odbitka 15×23 (w pakiecie)' );
+t_assert( 'error: bez formatu (FotoWybór z API 4, dodatek, pozycja usunięta z cennika) → sama nazwa', array( $nazwa_poz( array( 'nazwa' => 'Karta Folio BOX — biała ramka' ) ), $nazwa_poz( array( 'nazwa' => 'JPG', 'format' => '' ) ) ), array( 'Karta Folio BOX — biała ramka', 'JPG' ) );
+
 /* --- plan druku */
 $zam = array(
 	'id' => 12, 'numer' => '1534', 'status' => 'paid', 'kwota' => 7500, 'klient' => 'Zosia K', 'sesja' => 'Motylki — jesień 2026', 'folder' => '/MójKadr/SESJE/Motylki/',
@@ -58,6 +65,8 @@ t_assert( 'error: wersja cyfrowa NIE idzie do druku (osobna informacja)', array(
 t_assert( 'dodatek bez zdjęcia → lista do dołożenia; sama linia pakietu pominięta', $plan['dodatki'], array( 'Pudełko Folio BOX × 1' ) );
 $brak = FotoZlecenia_Galerie::plan( array( 'linie' => array( array( 'rodzaj' => 'odbitka', 'nazwa' => 'Odbitka 10x15', 'dziecko' => '', 'sztuki' => 1, 'zdjecia' => array( array( 'id' => 9, 'plik' => '', 'sztuki' => 1 ) ) ) ) ) + $zam, '/D' );
 t_assert( 'error: zdjęcia nie ma już w galerii → wiersz z błędem (nie znika z paczki po cichu)', array( count( $brak['rows'] ), $brak['rows'][0]['blad'] !== '' ), array( 1, true ) );
+$fmt = FotoZlecenia_Galerie::plan( array( 'linie' => array( array( 'rodzaj' => 'odbitka', 'nazwa' => 'Odbitka', 'format' => '20×30', 'dziecko' => 'Żłobek/Zosia K', 'sztuki' => 1, 'zdjecia' => array( array( 'id' => 101, 'plik' => 'Żłobek/Zosia K/01_AB_Zosia K.jpg', 'sztuki' => 1 ) ) ) ) ) + $zam, '/D' );
+t_assert( 'plan (2.10.0): „Odbitka” z formatem 20×30 z cennika → Wydruk odbitki/20x30, nie folder „Odbitka”', array( $fmt['rows'][0]['target_dir_full'] . '/' . $fmt['rows'][0]['target_filename'], $fmt['rows'][0]['opis'] ), array( '/D/Wydruk odbitki/20x30/20x30-1x_1534_01_AB_Zosia K.jpg', 'Odbitka 20×30 — 01_AB_Zosia K.jpg' ) );
 
 /* --- kopia na NAS (atrapa klienta) */
 $nas = new class() {

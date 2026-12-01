@@ -30,13 +30,15 @@ class FotoZlecenia_FotoPanel {
     const ZAKLADKI = array(
         self::STRONA                     => 'Zamówienia',
         'fotozlecenia-archiwum'          => 'Stare zamówienia', // 2.6.0: zamówienia starego sklepu z paczki eksportu.
+        'fotozlecenia-konto'             => 'Konto klienta', // 2.9.0: co klient widzi w „Moich zdjęciach”.
         'fotozlecenia-accounting-report' => 'Raport księgowy',
+        'fotozlecenia-aplikacja'         => 'Aplikacja na telefon', // 2.8.0
         'fotozlecenia-settings'          => 'Ustawienia',
         'fotozlecenia'                   => 'Przegląd',
     );
 
     /** Ekrany schowane w menu FotoPanelu; `fotozlecenia-orders` = Zamówienia po filtrach i akcjach, `fotozlecenia-galerie` = stary adres listy. */
-    const SCHOWANE = array( 'fotozlecenia', 'fotozlecenia-orders', 'fotozlecenia-galerie', 'fotozlecenia-archiwum', 'fotozlecenia-accounting-report', 'fotozlecenia-settings' );
+    const SCHOWANE = array( 'fotozlecenia', 'fotozlecenia-orders', 'fotozlecenia-galerie', 'fotozlecenia-archiwum', 'fotozlecenia-accounting-report', 'fotozlecenia-konto', 'fotozlecenia-aplikacja', 'fotozlecenia-settings' );
 
     private static $przyjety = false;
 

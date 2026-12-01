@@ -50,15 +50,17 @@ class FotoZlecenia_Settings {
 
         $tab = isset( $_POST['fotozlecenia_tab'] ) ? sanitize_key( $_POST['fotozlecenia_tab'] ) : 'company';
 
+        $zapisano = true;
         switch ( $tab ) {
             case 'company': $this->save_company(); break;
             case 'qnap':    $this->save_qnap(); break;
             case 'labels':  $this->save_labels(); break;
             case 'labs':    $this->save_labs(); break;
+            case 'odpowiedzi': $zapisano = FotoZlecenia_Odpowiedzi_Panel::zapisz(); break; // 2.12.0: zły adres albo hasło = nic nie zapisano.
         }
 
         wp_safe_redirect( add_query_arg( array(
-            'page' => self::PAGE_SLUG, 'tab' => $tab, 'updated' => '1',
+            'page' => self::PAGE_SLUG, 'tab' => $tab, 'updated' => $zapisano ? '1' : '0',
         ), admin_url( 'admin.php' ) ) );
         exit;
     }
@@ -411,7 +413,7 @@ class FotoZlecenia_Settings {
 
     /** ============ PASSWORD ENCRYPTION ============ */
 
-    private static function encrypt_password( $password ) {
+    public static function encrypt_password( $password ) {
         if ( ! function_exists( 'openssl_encrypt' ) ) {
             return base64_encode( $password ); // weak fallback
         }
@@ -421,7 +423,7 @@ class FotoZlecenia_Settings {
         return base64_encode( $iv . $cipher );
     }
 
-    private static function decrypt_password( $stored ) {
+    public static function decrypt_password( $stored ) {
         if ( ! function_exists( 'openssl_decrypt' ) ) {
             return base64_decode( $stored );
         }
@@ -464,6 +466,7 @@ class FotoZlecenia_Settings {
             'qnap'    => __( 'NAS i ścieżki', 'fotozlecenia' ),
             'labels'  => __( 'Etykiety', 'fotozlecenia' ),
             'labs'    => __( 'Sklepy zewnętrzne', 'fotozlecenia' ),
+            'odpowiedzi' => __( 'Odpowiedzi klientów', 'fotozlecenia' ), // 2.12.0
         );
         $current = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'company';
         if ( ! isset( $tabs[ $current ] ) ) {
@@ -501,6 +504,10 @@ class FotoZlecenia_Settings {
             </form>
         </div>
         <?php
+    }
+
+    private function render_tab_odpowiedzi() {
+        FotoZlecenia_Odpowiedzi_Panel::formularz();
     }
 
     private function render_tab_company() {
